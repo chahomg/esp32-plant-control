@@ -226,7 +226,7 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 
 
 </div><!-- /home-page: diagnostics must be a sibling, not a child -->
-<div id="light-page" class="light-page" aria-label="PPFD 與 DLI 光照分析"><div class="diag-top"><button id="light-home" class="action" type="button">← 返回監控</button><h2>光照分析</h2></div><div class="card"><div class="chart-title">PPFD 曲線與每小時光量</div><p class="status">PPFD：µmol/m²/s（左軸）；每小時光量：mol/m²（右軸，各小時獨立長條）。</p><div class="chart-wrap light-chart-wrap"><svg id="light-chart" viewBox="0 0 350 240" role="img" aria-label="PPFD 曲線與每小時獨立光量長條圖"></svg></div><p id="light-status" class="status">尚未載入光照歷史資料。</p><button id="light-refresh" class="action" type="button">重新讀取今日光照資料</button><p class="status">每小時光量各自獨立積分，不含先前小時；今日累積 DLI 為各小時總和。超過 30 秒的資料空白不補值，可能低估光量。</p></div></div>
+<div id="light-page" class="light-page" aria-label="PPFD 與 DLI 光照分析"><div class="diag-top"><button id="light-home" class="action" type="button">← 返回監控</button><h2>光照分析</h2></div><div class="card"><div class="chart-title">PPFD 曲線與每小時光量</div><p class="status">PPFD：µmol/m²/s（左軸）；每小時光量：mol/m²（右軸，各小時獨立長條）。</p><div class="chart-wrap light-chart-wrap"><svg id="light-chart" viewBox="0 0 350 240" role="img" aria-label="PPFD 曲線與每小時獨立光量長條圖"></svg></div><p id="light-status" class="status">尚未載入光照歷史資料。</p><button id="light-refresh" class="action" type="button">重新讀取今日光照資料</button><p class="status">每小時光量各自獨立積分，不含先前小時；今日累積 DLI 為各小時總和。每 30 秒採樣，依實際間隔計算。缺值或間隔超過 45 秒不補算，日光量可能偏低。</p></div></div>
 <div id="diagnostics-page" class="diag-page" aria-label="連線日誌">
 <div class="diag-top"><button id="diag-home" class="action" type="button">← 返回監控</button><h2>後端測試結果</h2></div>
 <div class="card"><p class="status"><a class="local-link" hidden data-local="/diag">開啟 設備 區網診斷</a></p><div id="diag-results" class="diag-grid"></div></div>
@@ -277,28 +277,31 @@ function drawHistoryClimate(records,day){
 
 // PAR: keep a real zero, never substitute zero for an absent/invalid reading.
 function readPPFD(row){
- if(!row || row.ppfd_valid===false)return NaN;
+ if(!row || row.ppfd_valid===false || row.par_valid===false)return NaN;
  const value=row.ppfd ?? row.ppfd_umol_m2_s;
  return Number.isFinite(value) && value>=0 ? value : NaN;
 }
 function renderLightChart(raw,day){
  const svg=document.getElementById('light-chart'),status=document.getElementById('light-status');
- const rows=Object.entries(raw||{}).filter(([,v])=>v&&typeof v==='object')
+ const bySampleTime=new Map();
+ const rawRows=Object.entries(raw||{}).filter(([,v])=>v&&typeof v==='object')
    .map(([key,v])=>({ms:msFrom(v.sampled_at ?? v.received_at ?? v.timestamp ?? key),p:readPPFD(v)}))
    .filter(v=>Number.isFinite(v.ms)&&v.ms>=taiwanStartMs(day)&&v.ms<taiwanStartMs(day)+86400000)
    .sort((a,b)=>a.ms-b.ms);
+ for(const row of rawRows)bySampleTime.set(row.ms,row);
+ const rows=Array.from(bySampleTime.values());
  const validRows=rows.filter(v=>Number.isFinite(v.p));
  if(!validRows.length){svg.innerHTML='<text x="175" y="115" text-anchor="middle" fill="#b0c5ba" font-size="12">今日尚無有效 PPFD 紀錄</text>';status.textContent='Firebase 今日 PAR 紀錄沒有可繪製的有效 PPFD 資料。';return}
  const W=350,H=240,L=40,R=40,T=18,B=29,pw=W-L-R,ph=H-T-B,start=taiwanStartMs(day);
  const ppMax=Math.max(1,...validRows.map(v=>v.p))*1.12;const x=ms=>L+(ms-start)/86400000*pw,yP=v=>T+(1-v/ppMax)*ph;
  let accum=0,covered=0,gaps=0;const hourly=Array(24).fill(0);let last=null;
- for(const v of rows){if(!Number.isFinite(v.p)){if(last)gaps++;last=null;continue}if(last){const dt=(v.ms-last.ms)/1000;if(dt>0&&dt<=30){accum+=(last.p+v.p)*.5*dt/1000000;covered+=dt;let from=last.ms;while(from<v.ms){const hour=Math.min(23,Math.max(0,Math.floor((from-start)/3600000)));const boundary=start+(hour+1)*3600000;const to=Math.min(v.ms,boundary);if(to<=from)break;const p0=last.p+(v.p-last.p)*(from-last.ms)/(v.ms-last.ms),p1=last.p+(v.p-last.p)*(to-last.ms)/(v.ms-last.ms);hourly[hour]+=(p0+p1)*.5*(to-from)/1000000000;from=to}}else if(dt>30)gaps++}last=v}
+ for(const v of rows){if(!Number.isFinite(v.p)){if(last)gaps++;last=null;continue}if(last){const dt=(v.ms-last.ms)/1000;if(dt>0&&dt<=45){accum+=(last.p+v.p)*.5*dt/1000000;covered+=dt;let from=last.ms;while(from<v.ms){const hour=Math.min(23,Math.max(0,Math.floor((from-start)/3600000)));const boundary=start+(hour+1)*3600000;const to=Math.min(v.ms,boundary);if(to<=from)break;const p0=last.p+(v.p-last.p)*(from-last.ms)/(v.ms-last.ms),p1=last.p+(v.p-last.p)*(to-last.ms)/(v.ms-last.ms);hourly[hour]+=(p0+p1)*.5*(to-from)/1000000000;from=to}}else if(dt>45)gaps++}last=v}
  const hourMax=Math.max(.01,...hourly)*1.15,yD=v=>T+(1-v/hourMax)*ph;
  let out='';for(let i=0;i<=4;i++){const yy=T+ph*i/4;out+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#668074" stroke-opacity=".35"/><text x="'+(L-5)+'" y="'+(yy+3)+'" text-anchor="end" fill="#f3c477" font-size="9">'+(ppMax*(1-i/4)).toFixed(0)+'</text><text x="'+(W-R+4)+'" y="'+(yy+3)+'" fill="#9ddcb9" font-size="9">'+(hourMax*(1-i/4)).toFixed(2)+'</text>'}
  const latestSampleMs=validRows[validRows.length-1].ms;const visibleEndMs=Math.min(Date.now(),latestSampleMs);for(let h=0;h<24;h++){const hourStart=start+h*3600000;if(hourStart>=visibleEndMs)break;const hourEnd=Math.min(start+(h+1)*3600000,visibleEndMs);const xx=x(hourStart),ww=x(hourEnd)-xx;if(ww<=0)continue;out+='<rect x="'+(xx+1)+'" y="'+yD(hourly[h])+'" width="'+Math.max(0.5,ww-2)+'" height="'+Math.max(0,T+ph-yD(hourly[h]))+'" fill="#7dbb9c" fill-opacity=".38"/>'}
  for(let h=0;h<=24;h+=6)out+='<text x="'+(L+h/24*pw)+'" y="'+(H-5)+'" text-anchor="middle" fill="#b0c5ba" font-size="9">'+String(h).padStart(2,'0')+':00</text>';
  let part=[],previous=null;const flush=()=>{if(part.length>1)out+=smoothSvg(part,'#f3c477');else if(part.length){const [cx,cy]=part[0].split(',');out+='<circle cx="'+cx+'" cy="'+cy+'" r="1.5" fill="#f3c477"/>'}part=[]};
- for(const v of rows){if(!Number.isFinite(v.p)){flush();previous=null;continue}if(previous!==null&&v.ms-previous>30000)flush();part.push(x(v.ms).toFixed(2)+','+yP(v.p).toFixed(2));previous=v.ms}flush();svg.innerHTML=out;
+ for(const v of rows){if(!Number.isFinite(v.p)){flush();previous=null;continue}if(previous!==null&&v.ms-previous>45000)flush();part.push(x(v.ms).toFixed(2)+','+yP(v.p).toFixed(2));previous=v.ms}flush();svg.innerHTML=out;
  status.textContent=day+'：'+validRows.length+' 筆有效 PPFD，最新 '+validRows[validRows.length-1].p.toFixed(1)+' µmol/m²/s。'+(covered?'今日累積 DLI 估計 '+accum.toFixed(3)+' mol/m²':'有效間隔不足，暫無 DLI')+'（有效間隔 '+(covered/3600).toFixed(2)+' 小時；資料缺口 '+gaps+' 處）。';
 }
 const dateInput=document.getElementById('history-date');dateInput.value=dayKey(new Date());
@@ -402,6 +405,9 @@ loadLightData=async function(){
   }
 };
 byId('light-refresh').onclick=loadLightData;
+setInterval(()=>{
+  if(!document.hidden && location.hash==='#light' && activeDevice)loadLightData();
+},60000);
 function formatReadingTime(timestamp) {
   return new Date(timestamp).toLocaleString('zh-TW', {timeZone:'Asia/Taipei',hour12:false});
 }
