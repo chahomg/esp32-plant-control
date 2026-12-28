@@ -212,7 +212,7 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 
 <section id="monitor" class="active"><div class="grid">
 <div class="card metric climate-pair"><div class="metric-label">箱內</div><div><span>溫度</span><strong id="temperature">— °C</strong></div><div><span>相對濕度</span><strong id="humidity">— %</strong></div><small id="updated">尚無更新時間</small></div><div class="card metric climate-pair"><div class="metric-label">箱外</div><div><span>溫度</span><strong id="outside-temperature">— °C</strong></div><div><span>相對濕度</span><strong id="outside-humidity">— %</strong></div><small id="outside-status" role="status">正在確認登入狀態…</small><a class="local-link" hidden data-local="/sht30">區網雙感測器</a></div><div class="card metric"><div class="metric-label">VPD</div><div id="vpd" class="value">-- kPa</div></div>
-<button class="card metric ppfd-launch" id="ppfd-launch" type="button" aria-label="開啟 PPFD 與 DLI 光照分析頁"><div class="metric-label">PPFD <span class="launch-arrow">↗</span></div><div id="ppfd" class="value small">未連接</div><div class="launch-hint">查看光照曲線與 DLI</div></button>
+<button class="card metric ppfd-launch" id="ppfd-launch" type="button" aria-label="開啟 PPFD 與 DLI 光照分析頁"><div class="metric-label">PPFD <span class="launch-arrow">↗</span></div><div id="ppfd" class="value small">—</div><div class="launch-hint">µmol/m²/s · 光照與 DLI</div></button>
 </div>
 <div class="daily-feature" aria-label="每日鹿角蕨資訊">
   <div class="daily-top"><span>每日鹿角蕨焦點</span><span class="daily-date">每日更新 · 版面預覽</span></div>
@@ -241,7 +241,7 @@ const diag={};let loadLightData=()=>{};
 function setDiag(name,status,reason){diag[name]={status,reason};renderDiag()}
 function renderDiag(){const e=document.getElementById('diag-results');if(!e)return;e.innerHTML='';Object.entries(diag).forEach(([name,v])=>{const a=document.createElement('span'),b=document.createElement('b');a.textContent=name+'：'+v.reason;b.textContent=v.status;b.className=v.status.toLowerCase();e.append(a,b)})}
 function updateRoute(){const show=location.hash==='#diagnostics',light=location.hash==='#light';document.body.classList.toggle('diag-mode',show);document.body.classList.toggle('light-mode',light);if(show||light)window.scrollTo(0,0);if(light)loadLightData()}
-document.getElementById('ppfd-launch').onclick=()=>{location.hash='light';updateRoute()};document.getElementById('light-home').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);updateRoute();window.scrollTo(0,0)};
+document.getElementById('ppfd-launch').onclick=()=>{location.hash='light'};document.getElementById('light-home').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);updateRoute();window.scrollTo(0,0)};
 
 document.getElementById('diag-home').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);updateRoute();window.scrollTo(0,0)};
 window.addEventListener('hashchange',updateRoute);updateRoute();
@@ -275,21 +275,31 @@ function drawHistoryClimate(records,day){
  status.textContent='已繪製 '+a.length+' 筆有效溫濕度時間紀錄；資料中斷超過 3 分鐘不連線、不補值。';
 }
 
+// PAR: keep a real zero, never substitute zero for an absent/invalid reading.
+function readPPFD(row){
+ if(!row || row.ppfd_valid===false)return NaN;
+ const value=row.ppfd ?? row.ppfd_umol_m2_s;
+ return Number.isFinite(value) && value>=0 ? value : NaN;
+}
 function renderLightChart(raw,day){
  const svg=document.getElementById('light-chart'),status=document.getElementById('light-status');
- const rows=Object.values(raw||{}).filter(v=>v&&typeof v==='object').map(v=>({ms:msFrom(v.timestamp),p:v.ppfd_valid===true&&typeof v.ppfd_umol_m2_s==='number'?v.ppfd_umol_m2_s:NaN})).filter(v=>Number.isFinite(v.ms)&&Number.isFinite(v.p)&&v.p>=0&&dayKey(new Date(v.ms))===day).sort((a,b)=>a.ms-b.ms);
- if(!rows.length){svg.innerHTML='<text x="175" y="115" text-anchor="middle" fill="#b0c5ba" font-size="12">今日尚無有效 PPFD 紀錄</text>';status.textContent='Firebase 今日 PAR 紀錄沒有可繪製的有效 PPFD 資料。';return}
+ const rows=Object.entries(raw||{}).filter(([,v])=>v&&typeof v==='object')
+   .map(([key,v])=>({ms:msFrom(v.sampled_at ?? v.received_at ?? v.timestamp ?? key),p:readPPFD(v)}))
+   .filter(v=>Number.isFinite(v.ms)&&v.ms>=taiwanStartMs(day)&&v.ms<taiwanStartMs(day)+86400000)
+   .sort((a,b)=>a.ms-b.ms);
+ const validRows=rows.filter(v=>Number.isFinite(v.p));
+ if(!validRows.length){svg.innerHTML='<text x="175" y="115" text-anchor="middle" fill="#b0c5ba" font-size="12">今日尚無有效 PPFD 紀錄</text>';status.textContent='Firebase 今日 PAR 紀錄沒有可繪製的有效 PPFD 資料。';return}
  const W=350,H=240,L=40,R=40,T=18,B=29,pw=W-L-R,ph=H-T-B,start=taiwanStartMs(day);
- const ppMax=Math.max(1,...rows.map(v=>v.p))*1.12;const x=ms=>L+(ms-start)/86400000*pw,yP=v=>T+(1-v/ppMax)*ph;
+ const ppMax=Math.max(1,...validRows.map(v=>v.p))*1.12;const x=ms=>L+(ms-start)/86400000*pw,yP=v=>T+(1-v/ppMax)*ph;
  let accum=0,covered=0,gaps=0;const hourly=Array(24).fill(0);let last=null;
- for(const v of rows){if(last){const dt=(v.ms-last.ms)/1000;if(dt>0&&dt<=30){accum+=(last.p+v.p)*.5*dt/1000000;covered+=dt;let from=last.ms;while(from<v.ms){const hour=Math.min(23,Math.max(0,Math.floor((from-start)/3600000)));const boundary=start+(hour+1)*3600000;const to=Math.min(v.ms,boundary);if(to<=from)break;const p0=last.p+(v.p-last.p)*(from-last.ms)/(v.ms-last.ms),p1=last.p+(v.p-last.p)*(to-last.ms)/(v.ms-last.ms);hourly[hour]+=(p0+p1)*.5*(to-from)/1000000000;from=to}}else if(dt>30)gaps++}last=v}
+ for(const v of rows){if(!Number.isFinite(v.p)){if(last)gaps++;last=null;continue}if(last){const dt=(v.ms-last.ms)/1000;if(dt>0&&dt<=30){accum+=(last.p+v.p)*.5*dt/1000000;covered+=dt;let from=last.ms;while(from<v.ms){const hour=Math.min(23,Math.max(0,Math.floor((from-start)/3600000)));const boundary=start+(hour+1)*3600000;const to=Math.min(v.ms,boundary);if(to<=from)break;const p0=last.p+(v.p-last.p)*(from-last.ms)/(v.ms-last.ms),p1=last.p+(v.p-last.p)*(to-last.ms)/(v.ms-last.ms);hourly[hour]+=(p0+p1)*.5*(to-from)/1000000000;from=to}}else if(dt>30)gaps++}last=v}
  const hourMax=Math.max(.01,...hourly)*1.15,yD=v=>T+(1-v/hourMax)*ph;
  let out='';for(let i=0;i<=4;i++){const yy=T+ph*i/4;out+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#668074" stroke-opacity=".35"/><text x="'+(L-5)+'" y="'+(yy+3)+'" text-anchor="end" fill="#f3c477" font-size="9">'+(ppMax*(1-i/4)).toFixed(0)+'</text><text x="'+(W-R+4)+'" y="'+(yy+3)+'" fill="#9ddcb9" font-size="9">'+(hourMax*(1-i/4)).toFixed(2)+'</text>'}
- const latestSampleMs=rows[rows.length-1].ms;const visibleEndMs=Math.min(Date.now(),latestSampleMs);for(let h=0;h<24;h++){const hourStart=start+h*3600000;if(hourStart>=visibleEndMs)break;const hourEnd=Math.min(start+(h+1)*3600000,visibleEndMs);const xx=x(hourStart),ww=x(hourEnd)-xx;if(ww<=0)continue;out+='<rect x="'+(xx+1)+'" y="'+yD(hourly[h])+'" width="'+Math.max(0.5,ww-2)+'" height="'+Math.max(0,T+ph-yD(hourly[h]))+'" fill="#7dbb9c" fill-opacity=".38"/>'}
+ const latestSampleMs=validRows[validRows.length-1].ms;const visibleEndMs=Math.min(Date.now(),latestSampleMs);for(let h=0;h<24;h++){const hourStart=start+h*3600000;if(hourStart>=visibleEndMs)break;const hourEnd=Math.min(start+(h+1)*3600000,visibleEndMs);const xx=x(hourStart),ww=x(hourEnd)-xx;if(ww<=0)continue;out+='<rect x="'+(xx+1)+'" y="'+yD(hourly[h])+'" width="'+Math.max(0.5,ww-2)+'" height="'+Math.max(0,T+ph-yD(hourly[h]))+'" fill="#7dbb9c" fill-opacity=".38"/>'}
  for(let h=0;h<=24;h+=6)out+='<text x="'+(L+h/24*pw)+'" y="'+(H-5)+'" text-anchor="middle" fill="#b0c5ba" font-size="9">'+String(h).padStart(2,'0')+':00</text>';
- let part=[],previous=null;const flush=()=>{if(part.length>1)out+=smoothSvg(part,'#f3c477');part=[]};
- for(const v of rows){if(previous!==null&&v.ms-previous>30000)flush();part.push(x(v.ms).toFixed(2)+','+yP(v.p).toFixed(2));previous=v.ms}flush();svg.innerHTML=out;
- status.textContent=day+'：'+rows.length+' 筆有效 PPFD；今日累積 DLI '+accum.toFixed(3)+' mol/m²（有效間隔 '+(covered/3600).toFixed(2)+' 小時；資料缺口 '+gaps+' 處）。';
+ let part=[],previous=null;const flush=()=>{if(part.length>1)out+=smoothSvg(part,'#f3c477');else if(part.length){const [cx,cy]=part[0].split(',');out+='<circle cx="'+cx+'" cy="'+cy+'" r="1.5" fill="#f3c477"/>'}part=[]};
+ for(const v of rows){if(!Number.isFinite(v.p)){flush();previous=null;continue}if(previous!==null&&v.ms-previous>30000)flush();part.push(x(v.ms).toFixed(2)+','+yP(v.p).toFixed(2));previous=v.ms}flush();svg.innerHTML=out;
+ status.textContent=day+'：'+validRows.length+' 筆有效 PPFD，最新 '+validRows[validRows.length-1].p.toFixed(1)+' µmol/m²/s。'+(covered?'今日累積 DLI 估計 '+accum.toFixed(3)+' mol/m²':'有效間隔不足，暫無 DLI')+'（有效間隔 '+(covered/3600).toFixed(2)+' 小時；資料缺口 '+gaps+' 處）。';
 }
 const dateInput=document.getElementById('history-date');dateInput.value=dayKey(new Date());
 setDiag('前端載入','PASS','綠色網頁程式已啟動');setDiag('Firebase 連線','UNKNOWN','等待登入與讀取');setDiag('Firebase 每日歷史','UNKNOWN','尚未檢查');setDiag('ESP32 MicroSD','UNKNOWN','需 ESP32 回傳診斷鏡像');setDiag('PAR RS-485','UNKNOWN','需 ESP32 回傳診斷鏡像');drawChart();
@@ -368,7 +378,30 @@ document.querySelector('nav [data-section="history"]').addEventListener('click',
   if (dateInput.value) loadHistory(dateInput.value);
 });
 byId('history-refresh').onclick = () => { if (dateInput.value) loadHistory(dateInput.value); };
-byId('light-status').textContent = '設備 尚無 PPFD 資料。';
+let lightRequest=0;
+function clearLight(message){
+  lightRequest++;
+  byId('light-chart').replaceChildren();
+  byId('light-status').textContent=message;
+}
+loadLightData=async function(){
+  const target=activeDevice, day=dayKey(new Date());
+  if(!target || (!target.anonymous && !devicePath)){
+    clearLight('等待設備驗證。');return;
+  }
+  const request=++lightRequest;
+  byId('light-status').textContent='正在讀取今日光照資料…';
+  try{
+    const raw=target.anonymous
+      ? (await anonymousRequest(target.user,'history',{day})).data
+      : (await get(ref(db,devicePath+'/history/'+day))).val();
+    if(request!==lightRequest || target!==activeDevice)return;
+    renderLightChart(raw,day);
+  }catch(error){
+    if(request===lightRequest && target===activeDevice)clearLight('無法讀取今日光照資料，請重新讀取。');
+  }
+};
+byId('light-refresh').onclick=loadLightData;
 function formatReadingTime(timestamp) {
   return new Date(timestamp).toLocaleString('zh-TW', {timeZone:'Asia/Taipei',hour12:false});
 }
@@ -376,6 +409,9 @@ function formatReadingTime(timestamp) {
 function renderReading(data, emptyStatus = 'Firebase 尚無 設備 即時資料') {
   byId('temperature').textContent = Number.isFinite(data?.temperature) ? data.temperature.toFixed(2) + ' °C' : '—';
   byId('humidity').textContent = Number.isFinite(data?.humidity) ? data.humidity.toFixed(2) + ' %' : '—';
+  const ppfd=readPPFD(data);
+  byId('ppfd').textContent=Number.isFinite(ppfd)?ppfd.toFixed(1):'—';
+  byId('ppfd-launch').setAttribute('aria-label', (Number.isFinite(ppfd)?'PPFD '+ppfd.toFixed(1):'尚無有效 PPFD')+'，開啟光照分析');
   const timestamp = data?.received_at;
   byId('updated').textContent = Number.isFinite(timestamp) && timestamp > 0
     ? '更新時間 ' + formatReadingTime(timestamp)
@@ -558,6 +594,7 @@ onAuthStateChanged(auth, async user => {
   unsubscribe?.();
   unsubscribe = undefined;
   activeDevice=null;
+  clearLight('等待設備驗證。');
   localLinks(false);
   if(deviceParam!==null)namePage('設備驗證中');
   devicePath = undefined;
@@ -589,6 +626,7 @@ onAuthStateChanged(auth, async user => {
         if(stopped||current!==generation)return;
         if(!activeDevice){
           activeDevice={user,anonymous:true};
+          if(location.hash==='#light')loadLightData();
           document.querySelector('#control iframe')?.contentWindow?.postMessage({type:'plant03-control-refresh'},location.origin);
           if(document.querySelector('#history.active'))loadHistory(dateInput.value);
         }
@@ -598,9 +636,12 @@ onAuthStateChanged(auth, async user => {
         message(data?'已讀取 設備 即時資料':'目前沒有 設備 即時資料');
       }catch(e){
         if(stopped||current!==generation)return;
+        byId('ppfd').textContent='—';
+        byId('ppfd-launch').setAttribute('aria-label','尚無有效 PPFD，開啟光照分析');
         message('設備資料讀取失敗：'+e.message);
         if(e.status===403){
           activeDevice=null;
+          clearLight('設備驗證失敗。');
           return;
         }
       }
@@ -648,6 +689,7 @@ onAuthStateChanged(auth, async user => {
     localLinks(legacy);
     document.querySelector('#control iframe')?.contentWindow?.postMessage({type:'plant03-control-refresh'},location.origin);
     devicePath = 'plantGatewayV1/deviceData/' + uid;
+    if(location.hash==='#light')loadLightData();
     if (document.querySelector('#history.active')) loadHistory(dateInput.value);
     unsubscribe = onValue(ref(db, devicePath + '/latest'), snapshot => {
       if (current !== generation) return;
