@@ -305,7 +305,7 @@ function renderLightChart(raw,day,live=[]){
    bySampleTime.set(ms,{ms,p});
  }
  const source=document.getElementById('light-source');
- source.textContent=day+' · 歷史回傳 '+entries.length+' 筆 · 含 PPFD '+withP+' 筆 · 當日有效 '+dated+' 筆';
+ source.textContent=day+(lightSeries?' · PAR 專用紀錄':'')+' · 歷史回傳 '+entries.length+' 筆 · 含 PPFD '+withP+' 筆 · 當日有效 '+dated+' 筆';
  if(!dated){
    for(const v of live)if(inDay(v.ms))bySampleTime.set(v.ms,v);
  }
@@ -405,6 +405,7 @@ document.querySelector('nav [data-section="history"]').addEventListener('click',
   if (dateInput.value) loadHistory(dateInput.value);
 });
 byId('history-refresh').onclick = () => { if (dateInput.value) loadHistory(dateInput.value); };
+let lightSeries=false;
 let lightRequest=0,lightRaw=null;
 const lightLive=new Map();
 function updateLiveLight(row){
@@ -435,10 +436,19 @@ loadLightData=async function(){
   const request=++lightRequest;
   byId('light-status').textContent='正在讀取今日光照資料…';
   try{
-    const raw=target.anonymous
-      ? (await anonymousRequest(target.user,'history',{day})).data
-      : (await get(ref(db,devicePath+'/history/'+day))).val();
+    let raw, dedicated=false;
+    if(target.anonymous){
+      const result=await anonymousRequest(target.user,'latest?par_day='+encodeURIComponent(day));
+      if(request!==lightRequest || target!==activeDevice)return;
+      dedicated=result.par_series===true && result.day===day;
+      raw=dedicated ? result.data : (await anonymousRequest(target.user,'history',{day})).data;
+    }else{
+      try{raw=(await get(ref(db,devicePath+'/par_samples/'+day))).val();}catch{}
+      dedicated=!!raw;
+      if(!dedicated)raw=(await get(ref(db,devicePath+'/history/'+day))).val();
+    }
     if(request!==lightRequest || target!==activeDevice)return;
+    lightSeries=dedicated;
     lightRaw=raw?.records ?? raw?.samples ?? raw ?? {};
     renderLightChart(lightRaw,day,lightLive.values());
   }catch(error){
