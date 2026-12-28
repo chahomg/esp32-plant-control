@@ -290,7 +290,7 @@ function lightTime(row,key){
  }
  return NaN;
 }
-function renderLightChart(raw,day,live=[]){
+function renderLightChart(raw,day,live=[],lightSeries=false){
  const svg=document.getElementById('light-chart'),status=document.getElementById('light-status');
  const bySampleTime=new Map();
  const entries=Object.entries(raw||{}).filter(([,v])=>v&&typeof v==='object');
@@ -417,7 +417,7 @@ function updateLiveLight(row){
  if(dayKey(new Date(ms))!==today)return;
  lightLive.set(ms,{ms,p});
  if(lightLive.size>3000)lightLive.delete(lightLive.keys().next().value);
- if(location.hash==='#light' && lightRaw!==null)renderLightChart(lightRaw,today,lightLive.values());
+ if(location.hash==='#light' && lightRaw!==null)renderLightChart(lightRaw,today,lightLive.values(),lightSeries);
 }
 function clearLight(message){
   lightRequest++;
@@ -450,11 +450,12 @@ loadLightData=async function(){
     if(request!==lightRequest || target!==activeDevice)return;
     lightSeries=dedicated;
     lightRaw=raw?.records ?? raw?.samples ?? raw ?? {};
-    renderLightChart(lightRaw,day,lightLive.values());
+    renderLightChart(lightRaw,day,lightLive.values(),lightSeries);
   }catch(error){
     if(request===lightRequest && target===activeDevice){
+      lightSeries=false;
       lightRaw={};
-      renderLightChart({},day,lightLive.values());
+      renderLightChart({},day,lightLive.values(),lightSeries);
       byId('light-source').textContent='歷史讀取失敗'+(error.status?' HTTP '+error.status:'')+'，請重新讀取。';
     }
   }
