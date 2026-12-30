@@ -199,6 +199,9 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 </script><main>
 <div id="home-page">
 <header><small>PLATYCERIUM RESEARCH SYSTEM</small><h1>鹿角蕨環境研究中心</h1></header>
+<div id="reading-warning" hidden role="status" style="background:#432e19;color:#ffe6ba;border:1px solid #eeb56b;border-radius:12px;padding:12px 14px;margin:8px 0;line-height:1.55">
+<strong id="reading-state"></strong><div id="reading-detail" style="font-size:14px"></div>
+<button id="retry-reading" class="action" type="button" style="margin-top:8px">重新讀取</button></div>
 <div id="device-link-help" class="notice">
   <p>使用設備專屬網址可載入實際讀值與控制狀態。</p>
 </div><details id="device-manager" style="margin:8px 0;padding:10px;background:#21372c;border-radius:10px;color:#eef7f0">
@@ -479,6 +482,38 @@ loadLightData=async function(force=false){
 byId('light-refresh').onclick=()=>loadLightData(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLightData()});
 setInterval(()=>{if(!document.hidden && location.hash==='#light')loadLightData()},30000);
+let lastReading=null,readFailure='',retryReading=null;
+function readingMs(data){
+  const sample=msFrom(data?.sampled_at);
+  return Number.isFinite(sample)&&sample>0?sample:msFrom(data?.received_at);
+}
+function freshness(data,now){
+  const ms=readingMs(data),received=msFrom(data?.received_at);
+  if(!Number.isFinite(ms)||ms<=0||ms>now+120000)return '資料時間異常，無法確認即時狀態';
+  if(now-ms<=180000)return '';
+  if(Number.isFinite(received)&&now-received<=180000&&received>ms+180000)return '雲端剛收到較早的紀錄，可能正在補傳';
+  const minutes=Math.floor((now-ms)/60000);
+  return '資料已 '+(minutes>=60?Math.floor(minutes/60)+' 小時 ':'')+minutes%60+' 分鐘未更新';
+}
+function showReadingAge(){
+  const warn=byId('reading-warning'),data=lastReading;
+  const age=data?freshness(data,Date.now()):'';
+  const text=readFailure||age;
+  warn.hidden=!text;
+  if(!data&&!text)return;
+  byId('reading-state').textContent=text;
+  const t=readingMs(data);
+  byId('reading-detail').textContent=data?'以下為上次讀值，請勿當作即時環境。'+(Number.isFinite(t)?'時間 '+formatReadingTime(t):''):'請檢查連線後重新讀取。';
+  if(data){
+    byId('updated').textContent=(text?'上次讀值 ':'更新時間 ')+(Number.isFinite(t)?formatReadingTime(t):'未知');
+    if(Number.isFinite(data.outside?.temperature)&&Number.isFinite(data.outside?.humidity))
+      byId('outside-status').textContent=byId('updated').textContent;
+    if(text)byId('light-now').textContent=text+'，目前沒有可確認的即時 PPFD。';
+  }
+  message(text||'已讀取設備即時資料');
+}
+byId('retry-reading').onclick=()=>{if(retryReading)retryReading();else location.reload()};
+setInterval(()=>{if(!document.hidden&&lastReading)showReadingAge()},15000);
 function formatReadingTime(timestamp) {
   return new Date(timestamp).toLocaleString('zh-TW', {timeZone:'Asia/Taipei',hour12:false});
 }
@@ -486,11 +521,12 @@ function formatReadingTime(timestamp) {
 function renderReading(data, emptyStatus = 'Firebase 尚無 設備 即時資料') {
   byId('temperature').textContent = Number.isFinite(data?.temperature) ? data.temperature.toFixed(2) + ' °C' : '—';
   byId('humidity').textContent = Number.isFinite(data?.humidity) ? data.humidity.toFixed(2) + ' %' : '—';
+  lastReading=data;readFailure='';byId('reading-warning').hidden=true;
   updateLiveLight(data);
   const ppfd=readPPFD(data);
   byId('ppfd').textContent=Number.isFinite(ppfd)?ppfd.toFixed(1):'—';
   byId('ppfd-launch').setAttribute('aria-label', (Number.isFinite(ppfd)?'PPFD '+ppfd.toFixed(1):'尚無有效 PPFD')+'，開啟光照分析');
-  const timestamp = data?.received_at;
+  const timestamp = readingMs(data);
   byId('updated').textContent = Number.isFinite(timestamp) && timestamp > 0
     ? '更新時間 ' + formatReadingTime(timestamp)
     : '尚無更新時間';
@@ -523,12 +559,15 @@ const controlBase='https://asia-southeast1-esp32-plant-control.cloudfunctions.ne
 let controlSaving=false;
 
 async function anonymousRequest(user,action,body={}){
-  const token=await user.getIdToken();
+  let authTimer;
+  let token;
+  try{token=await Promise.race([user.getIdToken(),new Promise((_,reject)=>{authTimer=setTimeout(()=>reject(Error('AUTH_TIMEOUT')),15000)})])}
+  finally{clearTimeout(authTimer)}
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15000);
   try{
     const response=await fetch(new URL('../../devices/anonymous/'+action,controlBase),{
-      method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify({...body,device_key:deviceParam}),signal:controller.signal});
     if(!response.ok){const e=Error('Gateway HTTP '+response.status);e.status=response.status;throw e;}
     return await response.json();
@@ -695,9 +734,17 @@ onAuthStateChanged(auth, async user => {
       return;
     }
     if(!user.isAnonymous){message('匿名驗證狀態異常');return;}
-    let stopped=false,timer;
-    unsubscribe=()=>{stopped=true;clearTimeout(timer);};
+    let stopped=false,timer,inFlight=false;
+    const resume=()=>{if(!document.hidden&&!stopped){showReadingAge();poll()}};
+    unsubscribe=()=>{
+      stopped=true;clearTimeout(timer);retryReading=null;
+      document.removeEventListener('visibilitychange',resume);
+      window.removeEventListener('online',resume);
+      window.removeEventListener('pageshow',resume);
+    };
     const poll=async()=>{
+      if(stopped||inFlight||current!==generation)return;
+      clearTimeout(timer);inFlight=true;
       try{
         const {data,device_name:deviceName}=await anonymousRequest(user,'latest');
         if(stopped||current!==generation)return;
@@ -711,22 +758,24 @@ onAuthStateChanged(auth, async user => {
         const displayName = typeof deviceName === 'string' ? deviceName.trim() : '';
         namePage(displayName || '專屬設備');
         renderReading(data);
-        message(data?'已讀取 設備 即時資料':'目前沒有 設備 即時資料');
+        if(!data)readFailure='雲端沒有最新讀值';
+        showReadingAge();
       }catch(e){
         if(stopped||current!==generation)return;
-        byId('light-now').textContent='即時資料讀取失敗';
-        byId('ppfd').textContent='—';
-        byId('ppfd-launch').setAttribute('aria-label','尚無有效 PPFD，開啟光照分析');
-        message('設備資料讀取失敗：'+e.message);
-        if(e.status===403){
-          activeDevice=null;
-          resetClimate();
-          clearLight('設備驗證失敗。');
-          return;
-        }
+        if(e.status===403||e.status===401){
+          activeDevice=null;resetClimate();clearLight('設備驗證失敗。');
+          renderReading(null);readFailure='設備驗證失敗，請重新開啟專屬網址';
+        }else readFailure='讀取失敗，將自動重試'+(e.status?' HTTP '+e.status:'');
+        showReadingAge();
+      }finally{
+        inFlight=false;
+        if(!stopped&&current===generation)timer=setTimeout(poll,30000);
       }
-      if(!stopped&&current===generation)timer=setTimeout(poll,30000);
     };
+    retryReading=()=>{poll();syncClimate(true);loadLightData(true)};
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('online',resume);
+    window.addEventListener('pageshow',resume);
     await poll();
     return;
   }
@@ -775,10 +824,12 @@ onAuthStateChanged(auth, async user => {
     unsubscribe = onValue(ref(db, devicePath + '/latest'), snapshot => {
       if (current !== generation) return;
       renderReading(snapshot.val());
-      message(snapshot.exists() ? '已讀取 設備 即時資料' : '目前沒有 設備 即時資料');
+      if(!snapshot.exists())readFailure='雲端沒有最新讀值';
+      showReadingAge();
     }, () => {
       if (current === generation) {
         renderReading(null, '無法讀取 Firebase 即時資料');
+        readFailure='雲端讀取失敗，請檢查網路及權限';showReadingAge();
         message('無法讀取即時資料，請核對帳號權限。');
       }
     });
