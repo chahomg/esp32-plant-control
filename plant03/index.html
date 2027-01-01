@@ -262,11 +262,11 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 <div id="sun-range" class="card" hidden>
  <div class="chart-title" id="sun-title"></div>
  <p class="status" id="sun-state" aria-live="polite"></p>
- <div class="sun-key"><span>● 每日 DLI</span><span>┄ 平均值</span><span>○ 累積中或資料不足</span></div>
+ <div class="sun-key"><span>● 每日 DLI</span><span>┄ 平均值</span><span>○ 今日或取樣不足 95%</span></div>
  <div id="sun-plot"></div>
  <p class="status">點選數據點查看當日光照。空白表示無有效區間或尚未到該日。</p>
- <div id="sun-stats"></div>
- <p class="status">單位 mol/m²/day。統計只納入已結束且有效取樣時間達 95% 的日期。間隔超過 30 秒不補值，光量可能偏低。</p>
+ <div id="sun-stats"></div><p class="status" id="sun-basis"></p>
+ <p class="status">單位 mol/m²/day。有光量紀錄即算有效天數，包含今天。平均、最高與最低採用已結束日期的實測累積量。間隔超過 30 秒不補值，光量可能偏低。</p>
  <button class="action" id="sun-refresh">重新讀取</button>
  <details><summary>逐日 DLI 與有效時數</summary><div id="sun-rows"></div></details>
 </div>
@@ -490,7 +490,7 @@ function updateLiveLight(row){
 }
 function clearLight(message){
  sunJob=null;sunCache.clear();
- for(const id of ['sun-rows','sun-plot','sun-stats'])byId(id).replaceChildren();
+ for(const id of ['sun-rows','sun-plot','sun-stats','sun-basis'])byId(id).replaceChildren();
  byId('sun-state').textContent=message;
  lightDay='';lightPending=null;lightLoaded=0;
  byId('light-now').textContent='等待即時光照資料';
@@ -532,11 +532,14 @@ function paintRange(days,today){
  const elapsed=days.filter(d=>d<=today);
  const points=days.map(d=>d<=today?sunCache.get(d):null);
  const valid=p=>p?.covered>0;
- const included=(p,i)=>valid(p)&&days[i]<today&&p.covered>=.95*86400;
+ const included=(p,i)=>valid(p)&&days[i]<today;
+ const solid=(p,i)=>included(p,i)&&p.covered>=.95*86400;
+ const recorded=points.filter(valid).length;
  const values=points.filter(included).map(p=>p.accum);
  const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
  const fmt=v=>v==null?'—':v.toFixed(3);
- const stats=[['平均 DLI',fmt(avg)],['最高 DLI',fmt(values.length?Math.max(...values):null)],['最低 DLI',fmt(values.length?Math.min(...values):null)],['有效天數',values.length+' 天']];
+ const stats=[['平均 DLI',fmt(avg)],['最高 DLI',fmt(values.length?Math.max(...values):null)],['最低 DLI',fmt(values.length?Math.min(...values):null)],['有效天數',recorded+' 天']];
+ byId('sun-basis').textContent=values.length?'平均與高低值採計 '+values.length+' 天':'尚無已結束且有光量紀錄的日期';
  byId('sun-stats').innerHTML=stats.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
  const loaded=points.filter(Boolean).length,errors=points.filter(p=>p?.error).length;
  byId('sun-state').textContent=(loaded<elapsed.length?'讀取中 '+loaded+' / '+elapsed.length:'已讀取 '+points.filter(valid).length+' 天的光量')+(errors?' · '+errors+' 天讀取失敗，請重新讀取':'')+(elapsed.includes(today)?' · 今日持續累積':'');
@@ -560,7 +563,7 @@ function paintRange(days,today){
    const yy=y(p.accum);
    line+=(i&&valid(points[i-1])?'L':'M')+xx+' '+yy;
    const w=292/(days.length-1);
-   dots+='<g role="button" tabindex="0" data-day="'+d+'" aria-label="'+md+' DLI '+fmt(p.accum)+'"><circle cx="'+xx+'" cy="'+yy+'" r="'+(week?4:3)+'" fill="'+(included(p,i)?'#ffd186':'#20372d')+'" stroke="#ffd186" stroke-width="1.6"/><rect x="'+(xx-w/2)+'" y="4" width="'+w+'" height="185" fill="transparent"/></g>';
+   dots+='<g role="button" tabindex="0" data-day="'+d+'" aria-label="'+md+' DLI '+fmt(p.accum)+'"><circle cx="'+xx+'" cy="'+yy+'" r="'+(week?4:3)+'" fill="'+(solid(p,i)?'#ffd186':'#20372d')+'" stroke="#ffd186" stroke-width="1.6"/><rect x="'+(xx-w/2)+'" y="4" width="'+w+'" height="185" fill="transparent"/></g>';
   }
   const label=!p?'讀取中':p.error?'讀取失敗':!p.count?'無資料':!valid(p)?'有效區間不足':fmt(p.accum);
   rows+='<button '+(p?.count?'data-day="'+d+'"':'disabled')+'><span>'+md+(d===today?' 累積中':'')+'</span><b>'+label+'</b><span>'+(p?.count?(p.covered/3600).toFixed(2)+' 小時 ›':'—')+'</span></button>';
