@@ -225,7 +225,26 @@ body.device-link-required .dev-auth{display:none!important}
 #project-change[hidden],.cc[hidden],.cc [hidden],.cc-card[hidden]{display:none!important}
 .cc,.cc-card{box-sizing:border-box;background:#17392d;border:1px solid #547b65;border-radius:14px;color:#edf7ed;min-width:0;margin-top:10px;overflow-wrap:anywhere;text-align:left}
 .cc-card{padding:14px}
-#monitor>.cc-card{order:3;margin-top:8px}
+#home-page>header{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
+.plant-heading{flex:1;min-width:0;container-type:inline-size}
+#home-page>header .plant-heading small{display:block;font-size:clamp(7px,4.7cqw,10px);letter-spacing:.035em;line-height:1.25}
+#home-page>header .plant-heading h1{font-size:clamp(13px,6.95cqw,17px);margin:3px 0 0;line-height:1.24;letter-spacing:0;overflow-wrap:anywhere}
+#board-title{display:inline-block;max-width:100%;font-size:.9em;vertical-align:baseline}
+.social-row{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:clamp(4px,1.25vw,7px)}
+.social-row a{width:clamp(34px,10.15vw,44px);aspect-ratio:1;display:grid;place-items:center;color:#fff;text-decoration:none;border-radius:24%;box-shadow:inset 0 0 0 1px #ffffff36,0 2px 4px #061d1644;line-height:1;padding:0;font-family:Arial,sans-serif}
+.social-row a[href]:active{transform:scale(.94)}
+.social-row a:focus-visible{outline:2px solid white;outline-offset:2px}
+.social-row a[aria-disabled=true]{opacity:.55;box-shadow:inset 0 0 0 1px #ffffff50;cursor:default}
+.social-row b{font-size:clamp(15px,4.5vw,20px);font-weight:900;letter-spacing:-.04em}
+.social-row [data-platform=line]{background:#06c755}
+.social-row [data-platform=line] b{font-size:clamp(11px,3.14vw,14px);letter-spacing:-.035em;background:white;color:#008939;padding:5px 3px;border-radius:50%;position:relative}
+.social-row [data-platform=line] b:after{content:'';position:absolute;left:44%;bottom:-3px;border-top:5px solid white;border-right:6px solid transparent;transform:skew(-14deg)}
+.social-row [data-platform=ig]{background:radial-gradient(circle at 22% 105%,#ffd75a 0%,#ff6135 26%,#d62976 53%,#8536bb 78%,#4653d5)}
+.social-row [data-platform=fb]{background:#1877f2}
+.social-row [data-platform=threads]{background:#090909}
+.social-row svg{width:75%;height:75%}
+@container (max-width:178px){#home-page>header .plant-heading small{display:none}#home-page>header .plant-heading h1{font-size:clamp(13px,10cqw,16px);margin:0}#board-title{display:block;font-size:12px;color:#b2cbbb;margin-top:2px}}
+#cc-preview .social-row{justify-content:flex-start;margin-top:10px}
 .cc-card strong{font-size:18px;display:block}
 .cc-card p,.cc p{font-size:14px;line-height:1.55;color:#c2dacf;margin:6px 0 10px}
 .cc summary{padding:14px;cursor:pointer;font-size:16px;font-weight:600}
@@ -283,7 +302,12 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
  </form>
 </dialog>
 <div id="home-page">
-<header><small>PLATYCERIUM RESEARCH SYSTEM</small><h1>鹿角蕨環境研究中心</h1></header>
+<header><div class="plant-heading"><small>PLATYCERIUM RESEARCH SYSTEM</small><h1>鹿角蕨環境研究中心 <span id="board-title"></span></h1></div><div class="social-row" id="public-contact" role="group" aria-label="聯絡方式">
+<a data-platform="line" aria-label="LINE 未連結" aria-disabled="true"><b>LINE</b></a>
+<a data-platform="ig" aria-label="Instagram 未連結" aria-disabled="true"><b>IG</b></a>
+<a data-platform="fb" aria-label="Facebook 未連結" aria-disabled="true"><b>FB</b></a>
+<a data-platform="threads" aria-label="Threads 未連結" aria-disabled="true"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M26.7 11.1C25.4 5 21.3 3 16 3 8.5 3 5 8.2 5 16.1 5 24.2 8.8 29 16.2 29 22 29 26.4 25.8 26.4 21.2 26.4 16.8 22.4 14.9 16.7 14.9 13.4 14.9 11 16.5 11 19.1 11 21.2 12.7 22.7 15.3 22.7 19.4 22.7 20.2 19 20.2 15 20.2 11.4 18.7 9.4 15.8 9.4 14 9.4 12.6 10.1 11.7 11.5"/></svg></a>
+</div></header>
 <div id="reading-warning" hidden role="status" style="background:#432e19;color:#ffe6ba;border:1px solid #eeb56b;border-radius:12px;padding:12px 14px;margin:8px 0;line-height:1.55">
 <strong id="reading-state"></strong><div id="reading-detail" style="font-size:14px"></div>
 <button id="retry-reading" class="action" type="button" style="margin-top:8px">重新讀取</button></div>
@@ -302,7 +326,7 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 <div class="card metric climate-pair"><div class="metric-label">箱內</div><div><span>溫度</span><strong id="temperature">— °C</strong></div><div><span>相對濕度</span><strong id="humidity">— %</strong></div><small id="updated">尚無更新時間</small></div><div class="card metric climate-pair"><div class="metric-label">箱外</div><div><span>溫度</span><strong id="outside-temperature">— °C</strong></div><div><span>相對濕度</span><strong id="outside-humidity">— %</strong></div><small id="outside-status" role="status">正在確認登入狀態…</small><a class="local-link" hidden data-local="/sht30">區網雙感測器</a></div><div class="card metric"><div class="metric-label">VPD</div><div id="vpd" class="value">-- kPa</div></div>
 <button class="card metric ppfd-launch" id="ppfd-launch" type="button" aria-label="開啟 PPFD 與 DLI 光照分析頁"><div class="metric-label">PPFD <span class="launch-arrow">↗</span></div><div id="ppfd" class="value small">—</div><div class="launch-hint">µmol/m²/s · 光照與 DLI</div></button>
 </div>
-<div id="public-contact" class="cc-card" hidden></div>
+
 <div class="daily-feature" aria-label="每日鹿角蕨資訊">
   <div class="daily-top"><span>每日鹿角蕨焦點</span><span class="daily-date">每日更新 · 版面預覽</span></div>
   <div class="daily-photo" role="img" aria-label="鹿角蕨專業資訊封面示意"><div class="daily-leaf">🌿</div><div class="daily-photo-label">PLATYCERIUM JOURNAL</div></div>
@@ -312,7 +336,7 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 <section id="control"><iframe title="環境自動控制" data-src="./control.html?v=shared-control-1" style="display:block;width:100%;height:530px;border:0;border-radius:12px;background:#f3f7f4" loading="lazy"></iframe><p class="status"><a class="local-link" hidden data-local="/controls">同一 Wi-Fi 下測試三設備開關</a></p><details id="contact-editor" class="cc" hidden>
 <summary>我的聯絡名片</summary>
 <div class="cc-body">
-<p>只填一項就能公開。清空某一欄並重新公開，即可移除該項。請勿填寫密碼。</p>
+<p>首頁右上角固定顯示四個圖示。填入連結並公開後即可點選，未設定的圖示會變淡。清空某欄並重新公開即可停用該連結。請勿填寫密碼。</p>
 <label>顯示名稱（選填）<input id="cc-name" maxlength="32" placeholder="例如 鹿角蕨工作室"></label>
 <label>簡介（選填）<input id="cc-intro" maxlength="100" placeholder="歡迎交流鹿角蕨栽培經驗"></label>
 <label>LINE<input id="cc-line" maxlength="400" placeholder="好友或群組連結、官方帳號 @ID"></label>
@@ -570,7 +594,7 @@ async function deviceKey(uid){
 }
 let activeDevice=null;
 function namePage(name){
-  document.title=document.querySelector('header h1').textContent='鹿角蕨環境研究中心 '+name;
+  document.title='鹿角蕨環境研究中心 '+name;document.getElementById('board-title').textContent=name;
 }
 if(deviceParam!==null)namePage('設備驗證中');
 else if(!document.body.classList.contains('device-link-required'))namePage('PLAN03');
@@ -1009,14 +1033,24 @@ function cleanCard(input){
  const field=k=>el('cc-'+k),note=t=>el('cc-state').textContent=t;
  let card=null,ready=false,dirty=false,pending=false,refreshAt=0,seq=0;
  function render(box,c){
-  box.replaceChildren();box.hidden=!c;
-  if(!c)return;
-  const add=(tag,t)=>{const a=document.createElement(tag);a.textContent=t;box.append(a);return a};
-  add('strong',c.name||'聯絡我');
-  if(c.intro)add('p',c.intro);
-  const row=add('div','');row.className='cc-links';
-  for(const [k,label] of Object.entries(names))if(c[k]){
-   const a=document.createElement('a');a.href=c[k];a.dataset.kind=k;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' ↗';row.append(a);
+  let row=live;
+  if(box!==live){
+   box.replaceChildren();box.hidden=!c;
+   if(!c)return;
+   for(const [tag,value] of [['strong',c.name],['p',c.intro]])if(value){
+    const item=document.createElement(tag);item.textContent=value;box.append(item);
+   }
+   row=live.cloneNode(true);row.removeAttribute('id');box.append(row);
+  }
+  for(const a of row.querySelectorAll('[data-platform]')){
+   const k=a.dataset.platform,url=c?.[k];
+   a.title=url?[names[k],c.name,c.intro].filter(Boolean).join(' · '):names[k]+' 尚未連結';
+   a.setAttribute('aria-label',a.title);
+   if(url){
+    a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.removeAttribute('aria-disabled');
+   }else{
+    a.removeAttribute('href');a.removeAttribute('target');a.removeAttribute('rel');a.setAttribute('aria-disabled','true');
+   }
   }
  }
  function accept(c){
@@ -1036,7 +1070,7 @@ function cleanCard(input){
   try{
    const r=await anonymousRequest(user,'contact-read');
    if(id===seq)accept(r.card);
-  }catch{if(id===seq){live.hidden=true;refreshAt=0}}
+  }catch{if(id===seq){render(live,null);refreshAt=0}}
  }
  function edit(){dirty=true;preview.hidden=save.hidden=true;note('')}
  for(const k of keys){field(k).autocapitalize='none';field(k).spellcheck=false;field(k).oninput=edit}
