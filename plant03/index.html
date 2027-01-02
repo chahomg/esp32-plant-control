@@ -222,7 +222,17 @@ body.device-link-required .dev-auth{display:none!important}
 #project-dialog button{flex:1;min-height:44px;font-size:16px}
 #project-confirm{background:#a0dfba;color:#0c3724;font-weight:700}
 #project-lock{float:right;margin:4px 0;font-size:12px}
-#project-lock[hidden]{display:none!important}
+#project-lock[hidden],#project-change[hidden]{display:none!important}
+#project-change{float:right;margin:4px 6px 4px 0;font-size:12px}
+#home-page>header{clear:both}
+#pw-panel{box-sizing:border-box;width:min(90vw,380px);color:#edf8f1;background:#20372d;border:1px solid #648e7a;border-radius:18px;padding:20px;max-height:90vh}
+#pw-panel::backdrop{background:#041811bb}
+#pw-panel label{display:block;margin:12px 0;font-size:14px}
+#pw-panel input{display:block;width:100%;margin-top:5px;border:1px solid #80b89b;background:#102e26;color:white;padding:10px;border-radius:8px;font-size:17px}
+#pw-panel h2{font-size:20px;margin:0}
+#pw-message{line-height:1.5;font-size:14px;color:#c4dece}
+#pw-panel button{min-height:44px;flex:1}
+#pw-save{background:#a0dfba;color:#0c3724;font-weight:bold}
 </style>
 </head>
 <body><script>
@@ -241,7 +251,17 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
   <div><button class="action" type="button" id="project-cancel">取消</button><button class="action" id="project-confirm" type="submit">確認</button></div>
  </form>
 </dialog>
-<div id="home-page"><button type="button" class="action" hidden id="project-lock">重新上鎖</button>
+<dialog id="pw-panel" aria-labelledby="pw-title">
+ <form id="pw-form">
+  <h2 id="pw-title">變更這台設備的密碼</h2>
+  <label>目前密碼<input id="pw-current" type="password" autocomplete="off" maxlength="128" required></label>
+  <label>新密碼（至少 7 個字元）<input id="pw-new" type="password" autocomplete="new-password" minlength="7" maxlength="128" required></label>
+  <label>再次輸入新密碼<input id="pw-again" type="password" autocomplete="new-password" minlength="7" maxlength="128" required></label>
+  <p id="pw-message" role="status"></p>
+  <div style="display:flex;gap:10px"><button type="button" class="action" id="pw-cancel">取消</button><button type="submit" class="action" id="pw-save">確認變更</button></div>
+ </form>
+</dialog>
+<div id="home-page"><button type="button" class="action" hidden id="project-lock">重新上鎖</button><button type="button" class="action" hidden id="project-change">變更密碼</button>
 <header><small>PLATYCERIUM RESEARCH SYSTEM</small><h1>鹿角蕨環境研究中心</h1></header>
 <div id="reading-warning" hidden role="status" style="background:#432e19;color:#ffe6ba;border:1px solid #eeb56b;border-radius:12px;padding:12px 14px;margin:8px 0;line-height:1.55">
 <strong id="reading-state"></strong><div id="reading-detail" style="font-size:14px"></div>
@@ -301,6 +321,7 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 document.getElementById('network-log-open').addEventListener('click',()=>{location.hash='diagnostics'});
 document.querySelectorAll('nav button[data-section]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.section));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b))}));
 const chart=document.getElementById('chart'),points=[];let lastDay='',historyReady=false,climateNote='等待設備驗證。';
+let perDeviceLock=false;
 const projectRemember=document.getElementById('project-remember');
 const projectStoreKey='plant-access-v1:'+entryParams.get('device');
 let projectRestore,projectForget;
@@ -310,6 +331,7 @@ function setGrant(ticket,saved){
  projectSession={ticket,until:saved?Infinity:Date.now()+1795000};
  if(!saved)projectTimer=setTimeout(projectRelock,1795000);
  projectLock.hidden=false;
+ document.getElementById('project-change').hidden=!perDeviceLock;
 }
 let projectMode=entryParams.has('device')&&entryParams.get('admin')!=='1'?'pending':'owner';
 let projectSession=null,projectNext=null,projectTimer,projectVerify,projectGeneration=0;
@@ -854,6 +876,35 @@ let controlSaving=false;
 projectVerify=(password,remember)=>anonymousRequest(auth.currentUser,'unlock',{password,remember});
 projectRestore=ticket=>anonymousRequest(auth.currentUser,'resume',{project_ticket:ticket});
 projectForget=ticket=>anonymousRequest(auth.currentUser,'relock',{project_ticket:ticket});
+const pwPanel=byId('pw-panel'),pwForm=byId('pw-form'),pwMessage=byId('pw-message');
+byId('project-change').onclick=()=>{
+ if(!projectSession||!projectOpen()||!perDeviceLock)return;
+ pwForm.reset();
+ pwMessage.textContent='變更後，所有曾登入這台設備的手機都需要用新密碼重新驗證。其他設備不受影響。';
+ pwPanel.showModal();byId('pw-current').focus();
+};
+byId('pw-cancel').onclick=()=>pwPanel.close();
+pwPanel.onclose=()=>pwForm.reset();
+pwPanel.oncancel=e=>{if(byId('pw-save').disabled)e.preventDefault()};
+pwForm.onsubmit=async e=>{
+ e.preventDefault();
+ const password=byId('pw-current').value,next=byId('pw-new').value;
+ if(!projectOpen()||!projectSession||byId('pw-save').disabled)return;
+ if(next!==byId('pw-again').value){pwMessage.textContent='兩次輸入的新密碼不同。';return}
+ if(next===password||next.trim()!==next||next.length<7){pwMessage.textContent='請換一組不同的密碼，至少 7 個字元，前後不可有空白。';return}
+ byId('pw-save').disabled=byId('pw-cancel').disabled=true;
+ pwMessage.textContent='正在變更密碼…';
+ try{
+  const result=await anonymousRequest(auth.currentUser,'change-password',{password,new_password:next});
+  if(result.changed!==true)throw Error();
+  pwPanel.close();eraseProject();projectSession=null;clearTimeout(projectTimer);
+  alert('這台設備的密碼已變更，請使用新密碼重新驗證。');
+  history.replaceState(null,'',location.pathname+location.search);location.reload();
+ }catch(err){
+  byId('pw-current').value='';
+  pwMessage.textContent=err.status===403?'目前密碼錯誤或授權已失效。':err.status===429?'請一分鐘後再試。':'無法確認變更結果，請重新整理後再確認。';
+ }finally{byId('pw-save').disabled=byId('pw-cancel').disabled=false}
+};
 function projectFields(){return projectSession&&projectOpen()?{project_ticket:projectSession.ticket}:{}}
 async function anonymousRequest(user,action,body={}){
   const advanced=!['unlock','resume','relock'].includes(action)&&action!=='latest'&&action!=='latest?climate_day='+dayKey(new Date());
@@ -868,7 +919,7 @@ async function anonymousRequest(user,action,body={}){
     const response=await fetch(new URL('../../devices/anonymous/'+action,controlBase),{
       method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify({...body,device_key:deviceParam,...(advanced?projectFields():{})}),signal:controller.signal});
-    if(advanced&&response.status===403&&projectSession){eraseProject();location.reload()}
+    if(advanced&&action!=='change-password'&&response.status===403&&projectSession){eraseProject();location.reload()}
     if(!response.ok){const e=Error('Gateway HTTP '+response.status);e.status=response.status;throw e;}
     return await response.json();
   }finally{clearTimeout(timer);}
@@ -1049,10 +1100,11 @@ onAuthStateChanged(auth, async user => {
       if(stopped||inFlight||current!==generation)return;
       clearTimeout(timer);inFlight=true;
       try{
-        const {data,device_name:deviceName,project_gate}=await anonymousRequest(user,'latest');
+        const {data,device_name:deviceName,project_gate,per_device}=await anonymousRequest(user,'latest');
         if(stopped||current!==generation)return;
         if(!activeDevice){
           activeDevice={user,anonymous:true};
+          perDeviceLock=per_device===true;
           await projectModeReady(project_gate===true);
           syncClimate(true);
           loadLightData();
