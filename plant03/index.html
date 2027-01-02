@@ -235,8 +235,9 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
  <form id="project-form">
   <h2 id="project-title">開啟進階功能</h2>
   <label for="project-password">專案密碼</label>
-  <input id="project-password" type="password" autocomplete="current-password" maxlength="128" required>
-  <p id="project-result" role="status">驗證一次，30 分鐘內可使用所有進階功能。</p>
+  <input id="project-password" type="password" autocomplete="off" maxlength="128" required>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input id="project-remember" type="checkbox" style="width:18px;height:18px;margin:0">記住這台手機</label>
+  <p id="project-result" role="status">私人手機可勾選持續授權，未勾選則本分頁有效 30 分鐘。</p>
   <div><button class="action" type="button" id="project-cancel">取消</button><button class="action" id="project-confirm" type="submit">確認</button></div>
  </form>
 </dialog>
@@ -300,7 +301,16 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 document.getElementById('network-log-open').addEventListener('click',()=>{location.hash='diagnostics'});
 document.querySelectorAll('nav button[data-section]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.section));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b))}));
 const chart=document.getElementById('chart'),points=[];let lastDay='',historyReady=false,climateNote='等待設備驗證。';
-// Project access stays in memory for this document only.
+const projectRemember=document.getElementById('project-remember');
+const projectStoreKey='plant-access-v1:'+entryParams.get('device');
+let projectRestore,projectForget;
+function storedProject(){try{return localStorage.getItem(projectStoreKey)}catch{return null}}
+function eraseProject(){try{localStorage.removeItem(projectStoreKey)}catch{}}
+function setGrant(ticket,saved){
+ projectSession={ticket,until:saved?Infinity:Date.now()+1795000};
+ if(!saved)projectTimer=setTimeout(projectRelock,1795000);
+ projectLock.hidden=false;
+}
 let projectMode=entryParams.has('device')&&entryParams.get('admin')!=='1'?'pending':'owner';
 let projectSession=null,projectNext=null,projectTimer,projectVerify,projectGeneration=0;
 const projectDialog=document.getElementById('project-dialog'),projectInput=document.getElementById('project-password'),projectResult=document.getElementById('project-result'),projectLock=document.getElementById('project-lock');
@@ -311,9 +321,16 @@ function projectMount(){
  const frame=document.querySelector('#control iframe');
  if(projectOpen()&&!frame.hasAttribute('src'))frame.src=frame.dataset.src;
 }
-function projectModeReady(enabled){
+async function projectModeReady(enabled){
  if(projectMode==='owner')return;
  if(projectMode==='demo'&&!enabled)return;
+ const ticket=enabled&&storedProject();
+ if(ticket){
+  try{
+   const answer=await projectRestore(ticket);
+   if(answer.granted&&storedProject()===ticket)setGrant(ticket,true);
+  }catch(err){if(err.status===403)eraseProject()}
+ }
  projectMode=enabled?'demo':'regular';
  projectMount();
  if(projectNext){
@@ -326,7 +343,7 @@ function projectAsk(next){
  projectNext=next;
  if(projectMode==='pending')return;
  if(projectDialog.open)return;
- projectResult.textContent='驗證一次，30 分鐘內可使用所有進階功能。';
+ projectResult.textContent='私人手機可勾選持續授權，未勾選則本分頁有效 30 分鐘。';
  projectInput.value='';projectDialog.showModal();projectInput.focus();
 }
 function projectCancel(){
@@ -334,13 +351,21 @@ function projectCancel(){
  document.getElementById('project-confirm').disabled=false;
  if(projectDialog.open)projectDialog.close();
 }
-function projectRelock(){
+async function projectRelock(){
  if(projectMode!=='demo')return;
+ const ticket=projectSession?.ticket;
+ eraseProject();
  projectSession=null;clearTimeout(projectTimer);projectCancel();
+ if(ticket?.startsWith('saved.')){
+  try{await projectForget(ticket)}catch{alert('本機已清除授權，雲端未確認撤銷。如需全面撤銷，請從 Cloud Shell 操作。')}
+ }
  history.replaceState(null,'',location.pathname+location.search);
  location.reload();
 }
 projectLock.onclick=projectRelock;
+window.addEventListener('storage',event=>{
+ if(event.key===projectStoreKey&&projectSession?.ticket.startsWith('saved.')&&event.newValue!==projectSession.ticket)location.reload();
+});
 document.getElementById('project-cancel').onclick=projectCancel;
 projectDialog.addEventListener('cancel',e=>{e.preventDefault();projectCancel()});
 document.getElementById('project-form').onsubmit=async e=>{
@@ -348,11 +373,15 @@ document.getElementById('project-form').onsubmit=async e=>{
  const attempt=++projectGeneration,button=document.getElementById('project-confirm');
  button.disabled=true;projectResult.textContent='正在驗證…';
  try{
-  const answer=await projectVerify(projectInput.value);
+  const remember=projectRemember.checked;
+  const answer=await projectVerify(projectInput.value,remember);
   if(attempt!==projectGeneration)return;
-  if(!/^\d{13}\.[a-f0-9]{64}$/.test(answer.ticket))throw Error();
-  projectSession={ticket:answer.ticket,until:Date.now()+1795000};
-  projectTimer=setTimeout(projectRelock,1795000);projectLock.hidden=false;
+  if(remember){
+   if(!/^saved[.][a-f0-9]{64}$/.test(answer.ticket))throw Error();
+   try{localStorage.setItem(projectStoreKey,answer.ticket)}
+   catch{await projectForget(answer.ticket);projectRemember.checked=false;throw Error()}
+  }else if(!/^\d{13}\.[a-f0-9]{64}$/.test(answer.ticket))throw Error();
+  setGrant(answer.ticket,remember);
   const next=projectNext;projectCancel();projectMount();if(next)next();
  }catch(err){
   if(attempt!==projectGeneration)return;
@@ -369,7 +398,6 @@ document.addEventListener('click',e=>{
 window.addEventListener('pageshow',()=>{if(projectSession&&!projectOpen())projectRelock()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&projectSession&&!projectOpen())projectRelock()});
 projectMount();
-
 const diag={};let loadLightData=()=>{};
 function setDiag(name,status,reason){diag[name]={status,reason};renderDiag()}
 function renderDiag(){const e=document.getElementById('diag-results');if(!e)return;e.innerHTML='';Object.entries(diag).forEach(([name,v])=>{const a=document.createElement('span'),b=document.createElement('b');a.textContent=name+'：'+v.reason;b.textContent=v.status;b.className=v.status.toLowerCase();e.append(a,b)})}
@@ -823,10 +851,12 @@ function renderReading(data, emptyStatus = 'Firebase 尚無 設備 即時資料'
 const controlBase='https://asia-southeast1-esp32-plant-control.cloudfunctions.net/plantDeviceGateway/plant03/control/';
 let controlSaving=false;
 
-projectVerify=password=>anonymousRequest(auth.currentUser,'unlock',{password});
+projectVerify=(password,remember)=>anonymousRequest(auth.currentUser,'unlock',{password,remember});
+projectRestore=ticket=>anonymousRequest(auth.currentUser,'resume',{project_ticket:ticket});
+projectForget=ticket=>anonymousRequest(auth.currentUser,'relock',{project_ticket:ticket});
 function projectFields(){return projectSession&&projectOpen()?{project_ticket:projectSession.ticket}:{}}
 async function anonymousRequest(user,action,body={}){
-  const advanced=action!=='unlock'&&action!=='latest'&&action!=='latest?climate_day='+dayKey(new Date());
+  const advanced=!['unlock','resume','relock'].includes(action)&&action!=='latest'&&action!=='latest?climate_day='+dayKey(new Date());
   if(advanced&&!projectOpen())throw Error('PROJECT_LOCKED');
   let authTimer;
   let token;
@@ -838,6 +868,7 @@ async function anonymousRequest(user,action,body={}){
     const response=await fetch(new URL('../../devices/anonymous/'+action,controlBase),{
       method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify({...body,device_key:deviceParam,...(advanced?projectFields():{})}),signal:controller.signal});
+    if(advanced&&response.status===403&&projectSession){eraseProject();location.reload()}
     if(!response.ok){const e=Error('Gateway HTTP '+response.status);e.status=response.status;throw e;}
     return await response.json();
   }finally{clearTimeout(timer);}
@@ -860,6 +891,7 @@ async function controlRequest(action,body={}){
   }catch{
     throw Error('無法連到 設備雲端控制，請確認網路與 Gateway 部署狀態');
   }finally{clearTimeout(timer);}
+  if(r.status===403&&projectSession){eraseProject();location.reload()}
   if(r.status===403)throw Error('目前帳號未獲 設備控制授權');
   if(!r.ok)throw Error('Gateway HTTP '+r.status);
   return r.json();
@@ -1021,7 +1053,7 @@ onAuthStateChanged(auth, async user => {
         if(stopped||current!==generation)return;
         if(!activeDevice){
           activeDevice={user,anonymous:true};
-          projectModeReady(project_gate===true);
+          await projectModeReady(project_gate===true);
           syncClimate(true);
           loadLightData();
           document.querySelector('#control iframe')?.contentWindow?.postMessage({type:'plant03-control-refresh'},location.origin);
