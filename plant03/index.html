@@ -221,9 +221,30 @@ body.device-link-required .dev-auth{display:none!important}
 #project-form div{display:flex;gap:10px}
 #project-dialog button{flex:1;min-height:44px;font-size:16px}
 #project-confirm{background:#a0dfba;color:#0c3724;font-weight:700}
-#project-lock{float:right;margin:4px 0;font-size:12px}
-#project-lock[hidden],#project-change[hidden]{display:none!important}
-#project-change{float:right;margin:4px 6px 4px 0;font-size:12px}
+#project-change{display:block;margin:12px 0 16px;width:100%;min-height:44px;font-size:16px}
+#project-change[hidden],.cc[hidden],.cc [hidden],.cc-card[hidden]{display:none!important}
+.cc,.cc-card{box-sizing:border-box;background:#17392d;border:1px solid #547b65;border-radius:14px;color:#edf7ed;min-width:0;margin-top:10px;overflow-wrap:anywhere;text-align:left}
+.cc-card{padding:14px}
+#monitor>.cc-card{order:3;margin-top:8px}
+.cc-card strong{font-size:18px;display:block}
+.cc-card p,.cc p{font-size:14px;line-height:1.55;color:#c2dacf;margin:6px 0 10px}
+.cc summary{padding:14px;cursor:pointer;font-size:16px;font-weight:600}
+.cc details summary{padding:10px 0;color:#a4e2bf;font-size:14px}
+.cc-body{padding:0 14px 14px}
+.cc label{display:block;margin:12px 0 8px;font-size:15px}
+.cc input:not([hidden]){display:block;margin-top:5px;width:100%;max-width:100%;box-sizing:border-box;border:1px solid #68917a;border-radius:9px;background:#0f2a23;color:white;font-size:16px;padding:12px}
+.cc input::placeholder{color:#a9c2b4}
+.cc-row,.cc-links{display:flex;gap:8px;flex-wrap:wrap}
+.cc-links{margin-top:10px}
+.cc button,.cc-links a{display:flex;align-items:center;justify-content:center;cursor:pointer;background:#2c5043;color:white;padding:9px 10px;font:inherit;font-size:14px;border-radius:10px;border:1px solid #679178;min-height:44px;text-decoration:none;box-sizing:border-box;flex:1 1 110px}
+.cc-links a{font-weight:600;border:0;gap:6px}
+.cc-links a[data-kind=line]{background:#027942}
+.cc-links a[data-kind=fb]{background:#195dc4}
+.cc-links a[data-kind=ig]{background:linear-gradient(115deg,#7234aa,#af2651)}
+.cc-links a[data-kind=threads]{background:#101714}
+#cc-save{background:#95dbac;color:#103326;font-weight:700}
+#cc-state{color:#ffe1a0}
+
 #home-page>header{clear:both}
 #pw-panel{box-sizing:border-box;width:min(90vw,380px);color:#edf8f1;background:#20372d;border:1px solid #648e7a;border-radius:18px;padding:20px;max-height:90vh}
 #pw-panel::backdrop{background:#041811bb}
@@ -261,7 +282,7 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
   <div style="display:flex;gap:10px"><button type="button" class="action" id="pw-cancel">取消</button><button type="submit" class="action" id="pw-save">確認變更</button></div>
  </form>
 </dialog>
-<div id="home-page"><button type="button" class="action" hidden id="project-lock">重新上鎖</button><button type="button" class="action" hidden id="project-change">變更密碼</button>
+<div id="home-page">
 <header><small>PLATYCERIUM RESEARCH SYSTEM</small><h1>鹿角蕨環境研究中心</h1></header>
 <div id="reading-warning" hidden role="status" style="background:#432e19;color:#ffe6ba;border:1px solid #eeb56b;border-radius:12px;padding:12px 14px;margin:8px 0;line-height:1.55">
 <strong id="reading-state"></strong><div id="reading-detail" style="font-size:14px"></div>
@@ -281,13 +302,37 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 <div class="card metric climate-pair"><div class="metric-label">箱內</div><div><span>溫度</span><strong id="temperature">— °C</strong></div><div><span>相對濕度</span><strong id="humidity">— %</strong></div><small id="updated">尚無更新時間</small></div><div class="card metric climate-pair"><div class="metric-label">箱外</div><div><span>溫度</span><strong id="outside-temperature">— °C</strong></div><div><span>相對濕度</span><strong id="outside-humidity">— %</strong></div><small id="outside-status" role="status">正在確認登入狀態…</small><a class="local-link" hidden data-local="/sht30">區網雙感測器</a></div><div class="card metric"><div class="metric-label">VPD</div><div id="vpd" class="value">-- kPa</div></div>
 <button class="card metric ppfd-launch" id="ppfd-launch" type="button" aria-label="開啟 PPFD 與 DLI 光照分析頁"><div class="metric-label">PPFD <span class="launch-arrow">↗</span></div><div id="ppfd" class="value small">—</div><div class="launch-hint">µmol/m²/s · 光照與 DLI</div></button>
 </div>
+<div id="public-contact" class="cc-card" hidden></div>
 <div class="daily-feature" aria-label="每日鹿角蕨資訊">
   <div class="daily-top"><span>每日鹿角蕨焦點</span><span class="daily-date">每日更新 · 版面預覽</span></div>
   <div class="daily-photo" role="img" aria-label="鹿角蕨專業資訊封面示意"><div class="daily-leaf">🌿</div><div class="daily-photo-label">PLATYCERIUM JOURNAL</div></div>
   <div class="daily-body"><div class="daily-tag">環境與養護 · 專業知識</div><h2>為什麼同一品種的鹿角蕨，孢子葉形態可能不同？</h2><p>從光照、濕度與培育環境出發，認識影響鹿角蕨生長形態的因素。這裡將每日呈現新文章、品種知識與栽培研究。</p><div class="daily-foot">公開閱讀專區 · 不需 Firebase 登入</div><details class="public-article" id="public-article"><summary>閱讀完整文章（公開瀏覽）</summary><div class="public-article-content"><h3>為什麼同一品種的鹿角蕨，孢子葉形態可能不同？</h3><p>即使是相同品種，鹿角蕨的孢子葉也可能因生長環境、植株年齡與個體差異而呈現不同的長度、角度和分岔方式。</p><h4>光照與葉片生長</h4><p>光照強度、每日累積光量（DLI）及光照時間，都可能影響植株的生長狀態。但不能單憑孢子葉長短，就認定某一株接受的光量較高或較低。</p><h4>濕度與水分供應</h4><p>空氣濕度、蒸氣壓差（VPD）、基質含水狀態和通風條件，會共同影響葉片的水分平衡。觀察形態時，最好同步記錄這些條件。</p><h4>如何比較不同環境？</h4><p>可以記錄每片新葉的長度、分岔數、展開角度與生長日期，並對照同期的 PPFD、DLI、溫度、濕度及 VPD。多次觀察才能判斷是否存在穩定的環境與形態關係。</p><p class="article-disclaimer">這是公開示範文章，供測試無登入閱讀功能；內容為一般研究方向說明，不代表已證實的鹿角蕨形態控制結論。</p></div></details></div>
 </div><div class="card chart-card"><div class="chart-head"><span class="chart-title">今日箱內溫濕度曲線</span><span class="chart-note" id="chart-date"></span></div><div class="legend"><span><i class="swatch" style="background:var(--temp)"></i>溫度 °C（左軸）</span><span><i class="swatch" style="background:var(--rh)"></i>濕度 %（右軸）</span></div><div class="chart-wrap"><svg id="chart" viewBox="0 0 350 210" role="img" aria-label="今日溫度與濕度雙軸曲線"></svg></div><p id="chart-message" class="chart-message">等待即時資料；歷史資料尚未連接。</p></div></section>
 <section id="history"><div class="card"><div class="chart-title">箱內每日紀錄</div><p class="status">此雲端頁面讀取 Firebase 歷史資料鏡像，不會直接連接區域網路 MicroSD。ESP32 必須另外把每日紀錄同步到 Firebase。</p><label for="history-date">選擇日期</label> <input id="history-date" type="date"><button id="history-refresh" class="action" type="button">讀取日期紀錄</button><p id="history-status" class="status">等待連線。</p><div class="chart-title" style="margin:12px 0 4px">歷史溫濕度曲線</div><div class="legend"><span><i class="swatch" style="background:var(--temp)"></i>溫度 °C（左軸）</span><span><i class="swatch" style="background:var(--rh)"></i>濕度 %（右軸）</span></div><div class="chart-wrap"><svg id="history-climate-chart" viewBox="0 0 350 210" role="img" aria-label="所選日期歷史溫濕度雙軸曲線"></svg></div><p id="history-climate-status" class="chart-message">尚未讀取歷史溫濕度。</p></div></section>
-<section id="control"><iframe title="環境自動控制" data-src="./control.html?v=shared-control-1" style="display:block;width:100%;height:530px;border:0;border-radius:12px;background:#f3f7f4" loading="lazy"></iframe><p class="status"><a class="local-link" hidden data-local="/controls">同一 Wi-Fi 下測試三設備開關</a></p></section>
+<section id="control"><iframe title="環境自動控制" data-src="./control.html?v=shared-control-1" style="display:block;width:100%;height:530px;border:0;border-radius:12px;background:#f3f7f4" loading="lazy"></iframe><p class="status"><a class="local-link" hidden data-local="/controls">同一 Wi-Fi 下測試三設備開關</a></p><details id="contact-editor" class="cc" hidden>
+<summary>我的聯絡名片</summary>
+<div class="cc-body">
+<p>只填一項就能公開。清空某一欄並重新公開，即可移除該項。請勿填寫密碼。</p>
+<label>顯示名稱（選填）<input id="cc-name" maxlength="32" placeholder="例如 鹿角蕨工作室"></label>
+<label>簡介（選填）<input id="cc-intro" maxlength="100" placeholder="歡迎交流鹿角蕨栽培經驗"></label>
+<label>LINE<input id="cc-line" maxlength="400" placeholder="好友或群組連結、官方帳號 @ID"></label>
+<div class="cc-row"><button type="button" id="cc-paste">貼上連結</button><button type="button" id="cc-photo">從相簿選 QR Code</button></div>
+<input type="file" id="cc-file" accept="image/*" hidden>
+<details><summary>如何取得 LINE 連結？</summary>
+<p>個人 LINE 請到「聊天」→「＋」→「顯示行動條碼」，點「複製連結」或截圖後從相簿選取。圖片只在手機辨識。</p>
+<p>官方帳號可輸入含 @ 的 ID。群組請貼上邀請網址，公開後任何人都能取得邀請。</p></details>
+<label>Facebook<input id="cc-fb" maxlength="400" placeholder="用戶名稱或個人檔案連結"></label>
+<label>Instagram<input id="cc-ig" maxlength="400" placeholder="@帳號或個人檔案連結"></label>
+<label>Threads<input id="cc-threads" maxlength="400" placeholder="@帳號或個人檔案連結"></label>
+<button type="button" id="cc-copy">Threads 沿用 Instagram 帳號</button>
+<p>可在各平台開啟自己的個人檔案，從「分享」複製連結貼到上方。請先點預覽中的按鈕核對帳號。</p>
+<button type="button" id="cc-preview-btn">預覽名片</button>
+<div id="cc-preview" class="cc-card" hidden></div>
+<p id="cc-state" role="status"></p>
+<div class="cc-row"><button type="button" hidden id="cc-delete">取消公開</button><button type="button" hidden id="cc-save">確認公開</button></div>
+</div></details>
+<button type="button" class="action" hidden id="project-change">變更密碼</button>
+</section>
 <section id="models"><div class="card placeholder">環境模型待開發：模型儲存與閉環重播。</div></section>
 <nav><button class="active" data-section="monitor">監控</button><button data-section="history">紀錄</button><button data-section="control">控制</button><button data-section="models">模型</button><button type="button" id="network-log-open" aria-label="開啟連線日誌">日誌</button></nav>
 
@@ -330,12 +375,12 @@ function eraseProject(){try{localStorage.removeItem(projectStoreKey)}catch{}}
 function setGrant(ticket,saved){
  projectSession={ticket,until:saved?Infinity:Date.now()+1795000};
  if(!saved)projectTimer=setTimeout(projectRelock,1795000);
- projectLock.hidden=false;
+ window.dispatchEvent(new Event('plant-granted'));
  document.getElementById('project-change').hidden=!perDeviceLock;
 }
 let projectMode=entryParams.has('device')&&entryParams.get('admin')!=='1'?'pending':'owner';
 let projectSession=null,projectNext=null,projectTimer,projectVerify,projectGeneration=0;
-const projectDialog=document.getElementById('project-dialog'),projectInput=document.getElementById('project-password'),projectResult=document.getElementById('project-result'),projectLock=document.getElementById('project-lock');
+const projectDialog=document.getElementById('project-dialog'),projectInput=document.getElementById('project-password'),projectResult=document.getElementById('project-result');
 function projectOpen(){
  return projectMode==='owner'||projectMode==='regular'||(projectMode==='demo'&&!!projectSession&&Date.now()<projectSession.until);
 }
@@ -384,7 +429,7 @@ async function projectRelock(){
  history.replaceState(null,'',location.pathname+location.search);
  location.reload();
 }
-projectLock.onclick=projectRelock;
+
 window.addEventListener('storage',event=>{
  if(event.key===projectStoreKey&&projectSession?.ticket.startsWith('saved.')&&event.newValue!==projectSession.ticket)location.reload();
 });
@@ -905,9 +950,158 @@ pwForm.onsubmit=async e=>{
   pwMessage.textContent=err.status===403?'目前密碼錯誤或授權已失效。':err.status===429?'請一分鐘後再試。':'無法確認變更結果，請重新整理後再確認。';
  }finally{byId('pw-save').disabled=byId('pw-cancel').disabled=false}
 };
+function contactURL(platform,raw){
+ if(typeof raw!=='string'||raw.length>400)throw Error(platform);
+ let v=raw.trim();
+ if(!v)return '';
+ if(/[\s\\\u0000-\u001f\u007f]/.test(v))throw Error(platform);
+ if(/^(?:www\.|m\.|line\.me\/|lin\.ee\/|facebook\.com\/|instagram\.com\/|threads\.(com|net)\/)/i.test(v))v='https://'+v;
+ let u=null;
+ if(/^https:\/\//i.test(v)){
+  u=new URL(v);
+  if(u.username||u.password||u.port)throw Error(platform);
+ }
+ const host=u?.hostname.replace(/^www\./,'');
+ if(platform==='line'){
+  if(/^@[a-zA-Z0-9._-]{2,32}$/.test(v))return 'https://line.me/R/ti/p/%40'+v.slice(1);
+  if(!u)throw Error(platform);
+  if((u.hostname==='line.me'&&/^\/(?:R\/)?ti\/[pg]\/(?:%40|@|~)?[\w.-]+\/?$/i.test(u.pathname))||
+     (u.hostname==='lin.ee'&&/^\/[a-zA-Z0-9_-]+\/?$/.test(u.pathname)))return u.origin+u.pathname;
+  throw Error(platform);
+ }
+ if(platform==='fb'&&u){
+  if(!['facebook.com','m.facebook.com'].includes(host))throw Error(platform);
+  if(u.pathname==='/profile.php'&&/^\d{1,25}$/.test(u.searchParams.get('id')||''))return 'https://www.facebook.com/profile.php?id='+u.searchParams.get('id');
+  if(/^\/share\/[a-zA-Z0-9_-]+\/?$/.test(u.pathname))return 'https://www.facebook.com'+u.pathname;
+ }
+ if(u){
+  if(platform==='ig'&&host!=='instagram.com'||platform==='threads'&&!['threads.com','threads.net'].includes(host))throw Error(platform);
+  v=u.pathname.slice(1).replace(/\/$/,'');
+ }
+ v=v.replace(/^@/,'');
+ if(!/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*$/.test(v)||v.length>(platform==='fb'?60:30)||/^(?:l\.php|profile\.php|login|logout|redirect|share|sharer|sharer\.php|stories|reels?|accounts|explore|p|dialog|plugins|groups|watch|marketplace|help|settings|checkpoint)$/i.test(v)||/\.php$/i.test(v))throw Error(platform);
+ if(platform==='fb')return 'https://www.facebook.com/'+v;
+ if(platform==='ig')return 'https://www.instagram.com/'+v+'/';
+ if(platform==='threads')return 'https://www.threads.com/@'+v;
+ throw Error(platform);
+}
+function cleanCard(input){
+ if(!input||typeof input!=='object'||Array.isArray(input))throw Error('card');
+ const out={};
+ for(const k of ['name','intro']){
+  const value=input[k]??'';
+  if(typeof value!=='string'||value.length>(k==='name'?32:100)||/[\u0000-\u001f\u007f]/.test(value))throw Error(k);
+  out[k]=value.trim();
+ }
+ let n=0;
+ for(const k of ['line','fb','ig','threads']){
+  try{out[k]=contactURL(k,input[k]??'')}catch{throw Error(k)}
+  if(out[k])n++;
+ }
+ if(!n)throw Error('empty');
+ return out;
+}
+
+{
+ const el=id=>document.getElementById(id),editor=el('contact-editor'),live=el('public-contact'),preview=el('cc-preview'),save=el('cc-save'),remove=el('cc-delete');
+ const names={line:'LINE',fb:'Facebook',ig:'Instagram',threads:'Threads'};
+ const keys=['name','intro',...Object.keys(names)];
+ const field=k=>el('cc-'+k),note=t=>el('cc-state').textContent=t;
+ let card=null,ready=false,dirty=false,pending=false,refreshAt=0,seq=0;
+ function render(box,c){
+  box.replaceChildren();box.hidden=!c;
+  if(!c)return;
+  const add=(tag,t)=>{const a=document.createElement(tag);a.textContent=t;box.append(a);return a};
+  add('strong',c.name||'聯絡我');
+  if(c.intro)add('p',c.intro);
+  const row=add('div','');row.className='cc-links';
+  for(const [k,label] of Object.entries(names))if(c[k]){
+   const a=document.createElement('a');a.href=c[k];a.dataset.kind=k;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' ↗';row.append(a);
+  }
+ }
+ function accept(c){
+  card=c?cleanCard(c):null;ready=true;render(live,card);
+  remove.hidden=!card;
+  if(!dirty){
+   for(const k of keys)field(k).value=card?.[k]||'';
+   preview.hidden=save.hidden=true;
+  }
+  editor.hidden=!projectSession||!projectOpen();
+ }
+ window.addEventListener('plant-granted',()=>{editor.hidden=!ready});
+ async function syncCard(user,enabled){
+  if(!enabled||pending||Date.now()<refreshAt)return;
+  refreshAt=Date.now()+60000;
+  const id=++seq;
+  try{
+   const r=await anonymousRequest(user,'contact-read');
+   if(id===seq)accept(r.card);
+  }catch{if(id===seq){live.hidden=true;refreshAt=0}}
+ }
+ function edit(){dirty=true;preview.hidden=save.hidden=true;note('')}
+ for(const k of keys){field(k).autocapitalize='none';field(k).spellcheck=false;field(k).oninput=edit}
+ function formCard(){return cleanCard(Object.fromEntries(keys.map(k=>[k,field(k).value])))}
+ el('cc-copy').onclick=()=>{
+  try{
+   const url=contactURL('ig',field('ig').value);
+   if(!url)throw Error();
+   field('threads').value='@'+new URL(url).pathname.split('/')[1];edit();note('請確認 Threads 使用相同帳號。');
+  }catch{note('請先填寫 Instagram 帳號。')}
+ };
+ el('cc-paste').onclick=async()=>{
+  try{const t=await navigator.clipboard.readText();if(!contactURL('line',t))throw Error();if(pending)return;field('line').value=t.trim();edit()}
+  catch{field('line').focus();note('請長按 LINE 欄位，貼上有效的 LINE 邀請連結。')}
+ };
+ el('cc-photo').onclick=()=>el('cc-file').click();
+ function decoder(){
+  if(window.jsQR)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+   const s=document.createElement('script');
+   s.crossOrigin='anonymous';s.referrerPolicy='no-referrer';
+   s.integrity='sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx';
+   s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+   s.onload=resolve;s.onerror=reject;document.head.append(s);
+  });
+ }
+ el('cc-file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  e.target.value='';const url=URL.createObjectURL(f);note('正在手機上辨識…');
+  try{
+   const img=new Image();img.src=url;await Promise.all([img.decode(),decoder()]);
+   const scale=Math.min(1,1600/Math.max(img.width,img.height));
+   const c=document.createElement('canvas');c.width=img.width*scale;c.height=img.height*scale;
+   const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+   const t=window.jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height)?.data;
+   if(!contactURL('line',t))throw Error();if(pending)return;
+   field('line').value=t;edit();note('已讀取 LINE 連結，請預覽確認。')
+  }catch{note('未能辨識 LINE 行動條碼，請改貼連結或選擇清晰的截圖。')}
+  finally{URL.revokeObjectURL(url)}
+ };
+ el('cc-preview-btn').onclick=()=>{
+  try{render(preview,formCard());save.hidden=false;note('請點連結確認。公開後，任何取得網址的人都能看到名片。')}
+  catch(e){preview.hidden=save.hidden=true;note(e.message==='empty'?'請至少填寫一個聯絡方式。':'請檢查'+(names[e.message]||'名片')+'的內容或網址。')}
+ };
+ async function commit(clear){
+  if(pending||!projectSession||!projectOpen())return;
+  if(clear&&!confirm('要移除這台設備的公開名片及儲存的聯絡資料嗎？'))return;
+  let value;try{value=clear?null:formCard()}catch{edit();note('請重新預覽確認。');return}
+  if(!clear&&(preview.hidden||save.hidden))return;
+  pending=true;seq++;note('正在儲存…');
+  const controls=editor.querySelectorAll('input,button');controls.forEach(a=>a.disabled=true);
+  try{
+   const r=await anonymousRequest(auth.currentUser,'contact-save',{card:value});
+   if(!r.saved)throw Error();
+   dirty=false;accept(r.card);refreshAt=0;note(clear?'已移除名片。':'已公開，請回到監控首頁查看。');
+  }catch{note('未確認儲存成功，請檢查網路或稍後重試。')}
+  finally{pending=false;controls.forEach(a=>a.disabled=false)}
+ }
+ save.onclick=()=>commit(false);remove.onclick=()=>commit(true);
+ window.addEventListener('plant-card-ready',()=>syncCard(auth.currentUser,true));
+}
+
 function projectFields(){return projectSession&&projectOpen()?{project_ticket:projectSession.ticket}:{}}
 async function anonymousRequest(user,action,body={}){
-  const advanced=!['unlock','resume','relock'].includes(action)&&action!=='latest'&&action!=='latest?climate_day='+dayKey(new Date());
+  const advanced=!['unlock','resume','relock','contact-read'].includes(action)&&action!=='latest'&&action!=='latest?climate_day='+dayKey(new Date());
   if(advanced&&!projectOpen())throw Error('PROJECT_LOCKED');
   let authTimer;
   let token;
@@ -1100,7 +1294,7 @@ onAuthStateChanged(auth, async user => {
       if(stopped||inFlight||current!==generation)return;
       clearTimeout(timer);inFlight=true;
       try{
-        const {data,device_name:deviceName,project_gate,per_device}=await anonymousRequest(user,'latest');
+        const {data,device_name:deviceName,project_gate,per_device,contact_v1}=await anonymousRequest(user,'latest');
         if(stopped||current!==generation)return;
         if(!activeDevice){
           activeDevice={user,anonymous:true};
@@ -1111,6 +1305,7 @@ onAuthStateChanged(auth, async user => {
           document.querySelector('#control iframe')?.contentWindow?.postMessage({type:'plant03-control-refresh'},location.origin);
           if(document.querySelector('#history.active'))loadHistory(dateInput.value);
         }
+        if(contact_v1===true)window.dispatchEvent(new Event('plant-card-ready'));
         if(project_gate===true&&projectMode==='regular')location.reload();
         const displayName = typeof deviceName === 'string' ? deviceName.trim() : '';
         namePage(displayName || '專屬設備');
