@@ -213,6 +213,16 @@ body.device-link-required .dev-auth{display:none!important}
 #sun-range summary{padding:16px 0 4px;cursor:pointer;color:#b9ebcd}
 #sun-rows button{display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:5px;padding:6px 9px;font-size:13px}
 #sun-rows button:disabled{background:none;color:#b0c5ba}
+#project-dialog{box-sizing:border-box;width:min(90vw,360px);background:#20372d;color:#edf8f1;border:1px solid #648e7a;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0005}
+#project-dialog::backdrop{background:#041811bb}
+#project-title{font-size:20px;margin:0 0 20px}
+#project-dialog input{display:block;width:100%;margin:7px 0;background:#102e26;border:1px solid #80b89b;border-radius:8px;color:white;font-size:18px;padding:11px}
+#project-result{color:#c4dece;min-height:35px;font-size:14px}
+#project-form div{display:flex;gap:10px}
+#project-dialog button{flex:1;min-height:44px;font-size:16px}
+#project-confirm{background:#a0dfba;color:#0c3724;font-weight:700}
+#project-lock{float:right;margin:4px 0;font-size:12px}
+#project-lock[hidden]{display:none!important}
 </style>
 </head>
 <body><script>
@@ -221,7 +231,16 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
   document.body.classList.add('device-link-required');
 }
 </script><main>
-<div id="home-page">
+<dialog id="project-dialog" aria-labelledby="project-title">
+ <form id="project-form">
+  <h2 id="project-title">開啟進階功能</h2>
+  <label for="project-password">專案密碼</label>
+  <input id="project-password" type="password" autocomplete="current-password" maxlength="128" required>
+  <p id="project-result" role="status">驗證一次，30 分鐘內可使用所有進階功能。</p>
+  <div><button class="action" type="button" id="project-cancel">取消</button><button class="action" id="project-confirm" type="submit">確認</button></div>
+ </form>
+</dialog>
+<div id="home-page"><button type="button" class="action" hidden id="project-lock">重新上鎖</button>
 <header><small>PLATYCERIUM RESEARCH SYSTEM</small><h1>鹿角蕨環境研究中心</h1></header>
 <div id="reading-warning" hidden role="status" style="background:#432e19;color:#ffe6ba;border:1px solid #eeb56b;border-radius:12px;padding:12px 14px;margin:8px 0;line-height:1.55">
 <strong id="reading-state"></strong><div id="reading-detail" style="font-size:14px"></div>
@@ -247,7 +266,7 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
   <div class="daily-body"><div class="daily-tag">環境與養護 · 專業知識</div><h2>為什麼同一品種的鹿角蕨，孢子葉形態可能不同？</h2><p>從光照、濕度與培育環境出發，認識影響鹿角蕨生長形態的因素。這裡將每日呈現新文章、品種知識與栽培研究。</p><div class="daily-foot">公開閱讀專區 · 不需 Firebase 登入</div><details class="public-article" id="public-article"><summary>閱讀完整文章（公開瀏覽）</summary><div class="public-article-content"><h3>為什麼同一品種的鹿角蕨，孢子葉形態可能不同？</h3><p>即使是相同品種，鹿角蕨的孢子葉也可能因生長環境、植株年齡與個體差異而呈現不同的長度、角度和分岔方式。</p><h4>光照與葉片生長</h4><p>光照強度、每日累積光量（DLI）及光照時間，都可能影響植株的生長狀態。但不能單憑孢子葉長短，就認定某一株接受的光量較高或較低。</p><h4>濕度與水分供應</h4><p>空氣濕度、蒸氣壓差（VPD）、基質含水狀態和通風條件，會共同影響葉片的水分平衡。觀察形態時，最好同步記錄這些條件。</p><h4>如何比較不同環境？</h4><p>可以記錄每片新葉的長度、分岔數、展開角度與生長日期，並對照同期的 PPFD、DLI、溫度、濕度及 VPD。多次觀察才能判斷是否存在穩定的環境與形態關係。</p><p class="article-disclaimer">這是公開示範文章，供測試無登入閱讀功能；內容為一般研究方向說明，不代表已證實的鹿角蕨形態控制結論。</p></div></details></div>
 </div><div class="card chart-card"><div class="chart-head"><span class="chart-title">今日箱內溫濕度曲線</span><span class="chart-note" id="chart-date"></span></div><div class="legend"><span><i class="swatch" style="background:var(--temp)"></i>溫度 °C（左軸）</span><span><i class="swatch" style="background:var(--rh)"></i>濕度 %（右軸）</span></div><div class="chart-wrap"><svg id="chart" viewBox="0 0 350 210" role="img" aria-label="今日溫度與濕度雙軸曲線"></svg></div><p id="chart-message" class="chart-message">等待即時資料；歷史資料尚未連接。</p></div></section>
 <section id="history"><div class="card"><div class="chart-title">箱內每日紀錄</div><p class="status">此雲端頁面讀取 Firebase 歷史資料鏡像，不會直接連接區域網路 MicroSD。ESP32 必須另外把每日紀錄同步到 Firebase。</p><label for="history-date">選擇日期</label> <input id="history-date" type="date"><button id="history-refresh" class="action" type="button">讀取日期紀錄</button><p id="history-status" class="status">等待連線。</p><div class="chart-title" style="margin:12px 0 4px">歷史溫濕度曲線</div><div class="legend"><span><i class="swatch" style="background:var(--temp)"></i>溫度 °C（左軸）</span><span><i class="swatch" style="background:var(--rh)"></i>濕度 %（右軸）</span></div><div class="chart-wrap"><svg id="history-climate-chart" viewBox="0 0 350 210" role="img" aria-label="所選日期歷史溫濕度雙軸曲線"></svg></div><p id="history-climate-status" class="chart-message">尚未讀取歷史溫濕度。</p></div></section>
-<section id="control"><iframe title="環境自動控制" src="./control.html?v=shared-control-1" style="display:block;width:100%;height:530px;border:0;border-radius:12px;background:#f3f7f4" loading="lazy"></iframe><p class="status"><a class="local-link" hidden data-local="/controls">同一 Wi-Fi 下測試三設備開關</a></p></section>
+<section id="control"><iframe title="環境自動控制" data-src="./control.html?v=shared-control-1" style="display:block;width:100%;height:530px;border:0;border-radius:12px;background:#f3f7f4" loading="lazy"></iframe><p class="status"><a class="local-link" hidden data-local="/controls">同一 Wi-Fi 下測試三設備開關</a></p></section>
 <section id="models"><div class="card placeholder">環境模型待開發：模型儲存與閉環重播。</div></section>
 <nav><button class="active" data-section="monitor">監控</button><button data-section="history">紀錄</button><button data-section="control">控制</button><button data-section="models">模型</button><button type="button" id="network-log-open" aria-label="開啟連線日誌">日誌</button></nav>
 
@@ -281,10 +300,86 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 document.getElementById('network-log-open').addEventListener('click',()=>{location.hash='diagnostics'});
 document.querySelectorAll('nav button[data-section]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.section));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b))}));
 const chart=document.getElementById('chart'),points=[];let lastDay='',historyReady=false,climateNote='等待設備驗證。';
+// Project access stays in memory for this document only.
+let projectMode=entryParams.has('device')&&entryParams.get('admin')!=='1'?'pending':'owner';
+let projectSession=null,projectNext=null,projectTimer,projectVerify,projectGeneration=0;
+const projectDialog=document.getElementById('project-dialog'),projectInput=document.getElementById('project-password'),projectResult=document.getElementById('project-result'),projectLock=document.getElementById('project-lock');
+function projectOpen(){
+ return projectMode==='owner'||projectMode==='regular'||(projectMode==='demo'&&!!projectSession&&Date.now()<projectSession.until);
+}
+function projectMount(){
+ const frame=document.querySelector('#control iframe');
+ if(projectOpen()&&!frame.hasAttribute('src'))frame.src=frame.dataset.src;
+}
+function projectModeReady(enabled){
+ if(projectMode==='owner')return;
+ if(projectMode==='demo'&&!enabled)return;
+ projectMode=enabled?'demo':'regular';
+ projectMount();
+ if(projectNext){
+  if(enabled)projectAsk(projectNext);
+  else {const next=projectNext;projectNext=null;next()}
+ }
+}
+function projectAsk(next){
+ if(projectOpen()){next();return}
+ projectNext=next;
+ if(projectMode==='pending')return;
+ if(projectDialog.open)return;
+ projectResult.textContent='驗證一次，30 分鐘內可使用所有進階功能。';
+ projectInput.value='';projectDialog.showModal();projectInput.focus();
+}
+function projectCancel(){
+ projectGeneration++;projectNext=null;projectInput.value='';
+ document.getElementById('project-confirm').disabled=false;
+ if(projectDialog.open)projectDialog.close();
+}
+function projectRelock(){
+ if(projectMode!=='demo')return;
+ projectSession=null;clearTimeout(projectTimer);projectCancel();
+ history.replaceState(null,'',location.pathname+location.search);
+ location.reload();
+}
+projectLock.onclick=projectRelock;
+document.getElementById('project-cancel').onclick=projectCancel;
+projectDialog.addEventListener('cancel',e=>{e.preventDefault();projectCancel()});
+document.getElementById('project-form').onsubmit=async e=>{
+ e.preventDefault();
+ const attempt=++projectGeneration,button=document.getElementById('project-confirm');
+ button.disabled=true;projectResult.textContent='正在驗證…';
+ try{
+  const answer=await projectVerify(projectInput.value);
+  if(attempt!==projectGeneration)return;
+  if(!/^\d{13}\.[a-f0-9]{64}$/.test(answer.ticket))throw Error();
+  projectSession={ticket:answer.ticket,until:Date.now()+1795000};
+  projectTimer=setTimeout(projectRelock,1795000);projectLock.hidden=false;
+  const next=projectNext;projectCancel();projectMount();if(next)next();
+ }catch(err){
+  if(attempt!==projectGeneration)return;
+  projectResult.textContent=err.status===403?'密碼錯誤或授權已失效，請再試一次。':err.status===429?'嘗試次數過多，請一分鐘後再試。':'無法完成雲端驗證，請稍後重試。';
+  projectInput.value='';projectInput.focus();button.disabled=false;
+ }
+};
+document.addEventListener('click',e=>{
+ const button=e.target.closest('nav button:not([data-section="monitor"]),#ppfd-launch,#history-refresh,#diag-copy');
+ if(!button||projectOpen())return;
+ e.preventDefault();e.stopImmediatePropagation();
+ projectAsk(()=>button.click());
+},true);
+window.addEventListener('pageshow',()=>{if(projectSession&&!projectOpen())projectRelock()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&projectSession&&!projectOpen())projectRelock()});
+projectMount();
+
 const diag={};let loadLightData=()=>{};
 function setDiag(name,status,reason){diag[name]={status,reason};renderDiag()}
 function renderDiag(){const e=document.getElementById('diag-results');if(!e)return;e.innerHTML='';Object.entries(diag).forEach(([name,v])=>{const a=document.createElement('span'),b=document.createElement('b');a.textContent=name+'：'+v.reason;b.textContent=v.status;b.className=v.status.toLowerCase();e.append(a,b)})}
-function updateRoute(){const show=location.hash==='#diagnostics',light=location.hash==='#light';document.body.classList.toggle('diag-mode',show);document.body.classList.toggle('light-mode',light);if(show||light)window.scrollTo(0,0);if(light)loadLightData()}
+function updateRoute(){
+ if(!projectOpen()&&['#light','#diagnostics'].includes(location.hash)){
+  const route=location.hash;
+  history.replaceState(null,'',location.pathname+location.search);
+  projectAsk(()=>{location.hash=route});return;
+ }
+ const show=location.hash==='#diagnostics',light=location.hash==='#light';document.body.classList.toggle('diag-mode',show);document.body.classList.toggle('light-mode',light);if(show||light)window.scrollTo(0,0);if(light)loadLightData()}
 document.getElementById('ppfd-launch').onclick=()=>{location.hash='light'};document.getElementById('light-home').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);updateRoute();window.scrollTo(0,0)};
 
 document.getElementById('diag-home').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);updateRoute();window.scrollTo(0,0)};
@@ -465,6 +560,7 @@ async function syncClimate(force=false){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncClimate(true)});
 setInterval(()=>{if(!document.hidden)syncClimate()},60000);
 async function loadHistory(day) {
+  if(!projectOpen())return;
   const request=++historyRequest,target=activeDevice,status=byId('history-status');
   drawHistoryClimate([],day);
   if(!target){status.textContent='等待設備驗證。';return}
@@ -581,6 +677,7 @@ async function readSun(target,day){
 }
 function deniedSun(e){return e.status===403||e.status===401||e.code==='PERMISSION_DENIED'}
 loadLightData=async function(force=false){
+ if(!projectOpen())return;
  const today=sunToday(),day=anchor||today,target=activeDevice,days=spanFor(day,view);
  sunDate.max=today;sunDate.value=day;
  sunTabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
@@ -726,7 +823,11 @@ function renderReading(data, emptyStatus = 'Firebase 尚無 設備 即時資料'
 const controlBase='https://asia-southeast1-esp32-plant-control.cloudfunctions.net/plantDeviceGateway/plant03/control/';
 let controlSaving=false;
 
+projectVerify=password=>anonymousRequest(auth.currentUser,'unlock',{password});
+function projectFields(){return projectSession&&projectOpen()?{project_ticket:projectSession.ticket}:{}}
 async function anonymousRequest(user,action,body={}){
+  const advanced=action!=='unlock'&&action!=='latest'&&action!=='latest?climate_day='+dayKey(new Date());
+  if(advanced&&!projectOpen())throw Error('PROJECT_LOCKED');
   let authTimer;
   let token;
   try{token=await Promise.race([user.getIdToken(),new Promise((_,reject)=>{authTimer=setTimeout(()=>reject(Error('AUTH_TIMEOUT')),15000)})])}
@@ -736,12 +837,13 @@ async function anonymousRequest(user,action,body={}){
   try{
     const response=await fetch(new URL('../../devices/anonymous/'+action,controlBase),{
       method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify({...body,device_key:deviceParam}),signal:controller.signal});
+      body:JSON.stringify({...body,device_key:deviceParam,...(advanced?projectFields():{})}),signal:controller.signal});
     if(!response.ok){const e=Error('Gateway HTTP '+response.status);e.status=response.status;throw e;}
     return await response.json();
   }finally{clearTimeout(timer);}
 }
 async function controlRequest(action,body={}){
+  if(!projectOpen())throw Error("請先輸入專案密碼");
   if(!auth.currentUser)throw Error('請先在主頁使用 Google 登入');
   const user=auth.currentUser, target=activeDevice;
   if(!target||target.user!==user)throw Error('請先完成設備驗證');
@@ -753,7 +855,7 @@ async function controlRequest(action,body={}){
   try{
     r=await fetch((deviceParam===null?controlBase:new URL("../../devices/control/",controlBase).href)+action,{
       method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify(target.anonymous?{...body,device_key:deviceParam}:deviceParam===null?body:{...body,uid:target.uid}),signal:controller.signal
+      body:JSON.stringify(target.anonymous?{...body,device_key:deviceParam,...projectFields()}:deviceParam===null?body:{...body,uid:target.uid}),signal:controller.signal
     });
   }catch{
     throw Error('無法連到 設備雲端控制，請確認網路與 Gateway 部署狀態');
@@ -872,6 +974,7 @@ dmEl('reload').onclick=()=>manageDevices();
 dmEl('enable').onclick=()=>manageDevices(true);
 
 onAuthStateChanged(auth, async user => {
+  if(projectSession){projectRelock();return}
   if(document.body.classList.contains('device-link-required'))return;
   if(dm.open)manageDevices();
   document.querySelector('#control iframe')?.contentWindow?.postMessage({type:'plant03-control-refresh'},location.origin);
@@ -914,15 +1017,17 @@ onAuthStateChanged(auth, async user => {
       if(stopped||inFlight||current!==generation)return;
       clearTimeout(timer);inFlight=true;
       try{
-        const {data,device_name:deviceName}=await anonymousRequest(user,'latest');
+        const {data,device_name:deviceName,project_gate}=await anonymousRequest(user,'latest');
         if(stopped||current!==generation)return;
         if(!activeDevice){
           activeDevice={user,anonymous:true};
+          projectModeReady(project_gate===true);
           syncClimate(true);
           loadLightData();
           document.querySelector('#control iframe')?.contentWindow?.postMessage({type:'plant03-control-refresh'},location.origin);
           if(document.querySelector('#history.active'))loadHistory(dateInput.value);
         }
+        if(project_gate===true&&projectMode==='regular')location.reload();
         const displayName = typeof deviceName === 'string' ? deviceName.trim() : '';
         namePage(displayName || '專屬設備');
         renderReading(data);
