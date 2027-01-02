@@ -273,6 +273,26 @@ body.device-link-required .dev-auth{display:none!important}
 #pw-message{line-height:1.5;font-size:14px;color:#c4dece}
 #pw-panel button{min-height:44px;flex:1}
 #pw-save{background:#a0dfba;color:#0c3724;font-weight:bold}
+#pro-fields{border:0;padding:0;margin:0;min-width:0}
+#pro-edit textarea{width:100%;box-sizing:border-box;display:block;resize:vertical;background:#0f2a23;color:white;font:inherit;font-size:16px;border:1px solid #69917a;padding:12px;border-radius:9px;margin:6px 0}
+#pro-edit label{margin-top:18px}
+#pro-edit progress{width:100%;margin-top:14px;accent-color:#91daad}
+#pro-edit #pro-msg{color:#ffe09f}
+#pro-edit #pro-send,#pro-edit #pro-preview{background:#98deae;color:#103424;font-weight:700}
+#pro-edit #pro-delete{color:#ffdbbf}
+#pro-edit #pro-sample{margin:12px 0}
+#pro-story{order:3;flex:none;margin-top:8px}
+#pro-edit[hidden],.pro-story[hidden],#monitor>.daily-feature.pro-replaced{display:none!important}
+.pro-story{background:#1b362b;min-width:0;border:1px solid #527d64;border-radius:14px;overflow:hidden;overflow-wrap:anywhere}
+.pro-story .pro-top{padding:9px 12px;color:#a1dfb8;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.pro-story h2{margin:0;padding:12px 12px 6px;line-height:1.35;font-size:18px}
+.pro-story .pro-desc,.pro-story .pro-text{padding:3px 12px 12px;font-size:15px;white-space:pre-wrap;line-height:1.65;color:#d6e9db;margin:0}
+.pro-story details{border-top:1px solid #49765b;margin:6px 0 0}
+.pro-story details summary,#pro-edit .pro-story details summary{cursor:pointer;padding:12px;color:#b0e9c5;font-size:15px}
+.pro-story video,.pro-story img{width:100%;display:block;max-height:72vh;object-fit:contain;background:#0a1914}
+.pro-story video{aspect-ratio:16/9}
+.pro-story img{max-height:240px;cursor:zoom-in}
+.pro-story img.expanded{max-height:none;cursor:zoom-out}
 </style>
 </head>
 <body><script>
@@ -327,13 +347,35 @@ if (!entryParams.has('device') && entryParams.get('admin') !== '1') {
 <button class="card metric ppfd-launch" id="ppfd-launch" type="button" aria-label="開啟 PPFD 與 DLI 光照分析頁"><div class="metric-label">PPFD <span class="launch-arrow">↗</span></div><div id="ppfd" class="value small">—</div><div class="launch-hint">µmol/m²/s · 光照與 DLI</div></button>
 </div>
 
+<div id="pro-story" class="pro-story" hidden></div>
 <div class="daily-feature" aria-label="每日鹿角蕨資訊">
   <div class="daily-top"><span>每日鹿角蕨焦點</span><span class="daily-date">每日更新 · 版面預覽</span></div>
   <div class="daily-photo" role="img" aria-label="鹿角蕨專業資訊封面示意"><div class="daily-leaf">🌿</div><div class="daily-photo-label">PLATYCERIUM JOURNAL</div></div>
   <div class="daily-body"><div class="daily-tag">環境與養護 · 專業知識</div><h2>為什麼同一品種的鹿角蕨，孢子葉形態可能不同？</h2><p>從光照、濕度與培育環境出發，認識影響鹿角蕨生長形態的因素。這裡將每日呈現新文章、品種知識與栽培研究。</p><div class="daily-foot">公開閱讀專區 · 不需 Firebase 登入</div><details class="public-article" id="public-article"><summary>閱讀完整文章（公開瀏覽）</summary><div class="public-article-content"><h3>為什麼同一品種的鹿角蕨，孢子葉形態可能不同？</h3><p>即使是相同品種，鹿角蕨的孢子葉也可能因生長環境、植株年齡與個體差異而呈現不同的長度、角度和分岔方式。</p><h4>光照與葉片生長</h4><p>光照強度、每日累積光量（DLI）及光照時間，都可能影響植株的生長狀態。但不能單憑孢子葉長短，就認定某一株接受的光量較高或較低。</p><h4>濕度與水分供應</h4><p>空氣濕度、蒸氣壓差（VPD）、基質含水狀態和通風條件，會共同影響葉片的水分平衡。觀察形態時，最好同步記錄這些條件。</p><h4>如何比較不同環境？</h4><p>可以記錄每片新葉的長度、分岔數、展開角度與生長日期，並對照同期的 PPFD、DLI、溫度、濕度及 VPD。多次觀察才能判斷是否存在穩定的環境與形態關係。</p><p class="article-disclaimer">這是公開示範文章，供測試無登入閱讀功能；內容為一般研究方向說明，不代表已證實的鹿角蕨形態控制結論。</p></div></details></div>
 </div><div class="card chart-card"><div class="chart-head"><span class="chart-title">今日箱內溫濕度曲線</span><span class="chart-note" id="chart-date"></span></div><div class="legend"><span><i class="swatch" style="background:var(--temp)"></i>溫度 °C（左軸）</span><span><i class="swatch" style="background:var(--rh)"></i>濕度 %（右軸）</span></div><div class="chart-wrap"><svg id="chart" viewBox="0 0 350 210" role="img" aria-label="今日溫度與濕度雙軸曲線"></svg></div><p id="chart-message" class="chart-message">等待即時資料；歷史資料尚未連接。</p></div></section>
 <section id="history"><div class="card"><div class="chart-title">箱內每日紀錄</div><p class="status">此雲端頁面讀取 Firebase 歷史資料鏡像，不會直接連接區域網路 MicroSD。ESP32 必須另外把每日紀錄同步到 Firebase。</p><label for="history-date">選擇日期</label> <input id="history-date" type="date"><button id="history-refresh" class="action" type="button">讀取日期紀錄</button><p id="history-status" class="status">等待連線。</p><div class="chart-title" style="margin:12px 0 4px">歷史溫濕度曲線</div><div class="legend"><span><i class="swatch" style="background:var(--temp)"></i>溫度 °C（左軸）</span><span><i class="swatch" style="background:var(--rh)"></i>濕度 %（右軸）</span></div><div class="chart-wrap"><svg id="history-climate-chart" viewBox="0 0 350 210" role="img" aria-label="所選日期歷史溫濕度雙軸曲線"></svg></div><p id="history-climate-status" class="chart-message">尚未讀取歷史溫濕度。</p></div></section>
-<section id="control"><iframe title="環境自動控制" data-src="./control.html?v=shared-control-1" style="display:block;width:100%;height:530px;border:0;border-radius:12px;background:#f3f7f4" loading="lazy"></iframe><p class="status"><a class="local-link" hidden data-local="/controls">同一 Wi-Fi 下測試三設備開關</a></p><details id="contact-editor" class="cc" hidden>
+<section id="control"><iframe title="環境自動控制" data-src="./control.html?v=shared-control-1" style="display:block;width:100%;height:530px;border:0;border-radius:12px;background:#f3f7f4" loading="lazy"></iframe><p class="status"><a class="local-link" hidden data-local="/controls">同一 Wi-Fi 下測試三設備開關</a></p><details class="cc" id="pro-edit" hidden><summary>首頁展示管理 · Professional</summary>
+<div class="cc-body">
+<p id="pro-info" role="status">正在讀取展示內容…</p>
+<button type="button" id="pro-reload">重新讀取</button>
+<fieldset id="pro-fields" disabled>
+<label>標題<input id="pro-title" maxlength="70" placeholder="例如　鹿角蕨新葉生長紀錄"></label>
+<label>簡介（選填）<textarea rows="2" id="pro-intro" maxlength="180"></textarea></label>
+<label>照片或影片封面<input type="file" id="pro-photo" accept="image/*"></label>
+<p id="pro-pnote">照片會自動縮小，點開可看完整構圖。</p>
+<button type="button" id="pro-pclear">移除照片</button>
+<label>影片<input type="file" id="pro-video" accept="video/mp4,video/quicktime,.mp4,.mov"></label>
+<p id="pro-vnote">MP4（H.264），最長 60 秒、20 MB。未選照片會從影片擷取封面。</p>
+<button type="button" id="pro-vclear">移除影片</button>
+<label>文章（選填）<textarea id="pro-body" rows="6" maxlength="8000" placeholder="可單獨發布文章，最多 8,000 字元"></textarea></label>
+<button type="button" id="pro-preview">預覽展示</button>
+<div id="pro-sample" class="pro-story" hidden></div>
+<p>發布後，取得設備網址的訪客都能瀏覽及保存內容。請確認有權公開作品與配樂，並先移除影片中的定位等私人資訊。</p>
+<div class="cc-row"><button type="button" id="pro-delete" hidden>下架展示</button><button type="button" id="pro-send" hidden>確認發布</button></div>
+</fieldset>
+<progress hidden id="pro-progress" max="100"></progress><p role="status" id="pro-msg"></p>
+</div></details>
+<details id="contact-editor" class="cc" hidden>
 <summary>我的聯絡名片</summary>
 <div class="cc-body">
 <p>首頁右上角固定顯示四個圖示。填入連結並公開後即可點選，未設定的圖示會變淡。清空某欄並重新公開即可停用該連結。請勿填寫密碼。</p>
@@ -1133,6 +1175,167 @@ function cleanCard(input){
  window.addEventListener('plant-card-ready',()=>syncCard(auth.currentUser,true));
 }
 
+{
+const $=id=>document.getElementById('pro-'+id);
+const base='https://asia-southeast1-esp32-plant-control.cloudfunctions.net/plantShowcase';
+const current=()=>!!projectSession&&projectOpen();
+const message=t=>$('msg').textContent=t;
+const info=t=>$('info').textContent=t;
+let last=null,ready=false,dirty=false,working=false,openPilot=false,serial=0,refresh=0;
+const local={photo:null,video:null},urls={photo:'',video:''};
+const path=(p,k)=>base+'/asset/'+p.rev+'/'+k;
+const source=k=>local[k]==='keep'?path(last,k):urls[k];
+function resetMedia(k,v){
+ if(urls[k])URL.revokeObjectURL(urls[k]);
+ local[k]=v;urls[k]=v instanceof Blob?URL.createObjectURL(v):'';
+ $(k==='video'?'vnote':'pnote').textContent=v==='keep'?'保留目前已發布的檔案。':v?'已選取 '+(v.size/1048576).toFixed(2)+' MB':k==='photo'?'照片會自動縮小，點開可看完整構圖。':'H.264 MP4，最長 60 秒、20 MB。沒有照片時自動擷取封面。';
+}
+function draw(box,p,preview){
+ box.querySelector('video')?.pause();box.replaceChildren();box.hidden=!p;
+ if(!p)return;
+ function add(kind,txt,cls){const e=document.createElement(kind);if(txt)e.textContent=txt;if(cls)e.className=cls;box.append(e);return e}
+ const top=add('div',preview?'發布前預覽':'鹿角蕨焦點','pro-top');
+ if(!preview){const time=document.createElement('time');time.textContent=new Date(p.updated).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});top.append(time)}
+ const file=k=>preview?source(k):p[k]?path(p,k):'';
+ if(file('video')){
+  const v=add('video');v.controls=true;v.preload='none';v.playsInline=true;v.poster=file('photo');v.src=file('video');v.setAttribute('aria-label',p.title);
+  v.onerror=()=>{if(v.isConnected)add('p','影片無法播放，請重新整理或確認影片格式。','pro-desc')};
+ }else if(file('photo')){
+  const img=add('img');img.src=file('photo');img.alt=p.title;img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','放大或縮小照片');
+  img.onclick=()=>img.classList.toggle('expanded');img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}};
+ }
+ add('h2',p.title);
+ if(p.intro)add('p',p.intro,'pro-desc');
+ if(p.body){const d=add('details'),a=document.createElement('summary'),txt=document.createElement('div');a.textContent='閱讀完整文章';txt.className='pro-text';txt.textContent=p.body;d.append(a,txt)}
+}
+function accepted(p){
+ if(!ready||p?.rev!==last?.rev)draw($('story'),p,false);
+ last=p;autoCover=false;ready=true;dirty=false;
+ for(const k of ['title','intro','body'])$(k).value=p?.[k]||'';
+ for(const k of ['photo','video'])resetMedia(k,p?.[k]?'keep':null);
+ $('delete').hidden=!p;$('send').hidden=true;draw($('sample'),null);
+ $('fields').disabled=false;
+ info(p?'目前已公開一則內容。新內容成功發布後才會替換。':'尚未發布。可選照片、影片，或單獨填寫文章。');
+}
+async function readPost(force=false){
+ if(working||(!force&&(dirty||Date.now()<refresh)))return;
+ if(force&&dirty&&!confirm('重新讀取會放棄尚未發布的編輯，確定繼續？'))return;
+ const n=++serial;refresh=Date.now()+120000;
+ try{
+  const r=await fetch(base+'/read',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_key:deviceParam}),signal:AbortSignal.timeout(18000)});
+  if(r.status===403){refresh=Infinity;return}if(!r.ok)throw Error();const result=await r.json();
+  if(n!==serial||(!force&&dirty))return;
+  openPilot=true;$('edit').hidden=!current();document.querySelector('#monitor>.daily-feature')?.classList.add('pro-replaced');
+  if(!ready||force||last?.rev!==result.post?.rev)accepted(result.post);
+  if(force)message('已重新讀取。');
+ }catch{if(n===serial){refresh=Date.now()+30000;info('暫時無法讀取展示內容，請稍後重新讀取。')}}
+}
+window.addEventListener('plant-granted',()=>{$('edit').hidden=!openPilot});
+window.addEventListener('pro-poll',()=>{if(openPilot)$('edit').hidden=!current();readPost()});
+$('reload').onclick=()=>readPost(true);
+function changed(){dirty=true;serial++;draw($('sample'),null);$('send').hidden=true;message('')}
+for(const k of ['title','body','intro'])$(k).oninput=changed;
+function busy(v){working=v;$('fields').disabled=v||!ready;$('reload').disabled=v;if(!v)$('progress').hidden=true}
+async function resize(img,w,h){
+ const canvas=document.createElement('canvas'),ratio=Math.min(1,1600/Math.max(w,h));
+ canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#112c23';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+ for(const quality of [.88,.75,.6,.45]){
+  const b=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));if(b&&b.size<=1048576)return b;
+ }
+ throw Error('照片太大，請先縮小。');
+}
+async function loadPhoto(f){
+ if(f.size>30*1048576)throw Error('原始照片上限 30 MB。');
+ const img=new Image(),url=URL.createObjectURL(f);
+ try{img.src=url;await img.decode();return await resize(img,img.naturalWidth,img.naturalHeight)}
+ catch{throw Error('照片無法處理，請選擇 JPG、PNG 或 WebP。')}finally{URL.revokeObjectURL(url)}
+}
+async function cover(f){
+ if(f.size>20*1048576||!f.size)throw Error('影片必須在 20 MB 以內。');
+ const v=document.createElement('video'),url=URL.createObjectURL(f);
+ v.muted=true;v.playsInline=true;v.preload='auto';
+ try{
+  await new Promise((resolve,reject)=>{
+   const fail=()=>reject(Error('無法讀取影片，請選用 H.264 MP4。'));
+   const timer=setTimeout(fail,16000);
+   v.onerror=()=>{clearTimeout(timer);fail()};
+   v.onloadedmetadata=()=>{
+    if(!(v.duration>0&&v.duration<=60.05)){clearTimeout(timer);reject(Error('請選擇 60 秒以內的影片。'));return}
+    v.currentTime=Math.min(.5,v.duration/2);
+   };
+   v.onseeked=()=>{clearTimeout(timer);resolve()};v.src=url;v.load();
+  });
+  return await resize(v,v.videoWidth,v.videoHeight);
+ }finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}
+}
+let autoCover=false;
+for(const k of ['photo','video']){
+ $(k).onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||working)return;
+  busy(true);message('正在處理檔案…');
+  try{
+   if(k==='photo'){resetMedia(k,await loadPhoto(f));autoCover=false}
+   else{
+    const poster=await cover(f);
+    if(!local.photo||autoCover||local.photo==='keep'&&last?.video){resetMedia('photo',poster);autoCover=true}
+    resetMedia(k,f);
+   }
+   changed();message('檔案已備妥，請先預覽。');
+  }catch(e){message(e.message)}finally{busy(false)}
+ };
+ $(k==='video'?'vclear':'pclear').onclick=()=>{
+  changed();resetMedia(k,null);
+  if(k==='video'&&autoCover)resetMedia('photo',null);
+  autoCover=false;
+ };
+}
+function fields(){return Object.fromEntries(['title','intro','body'].map(k=>[k,$(k).value.trim()]))}
+$('preview').onclick=async()=>{
+ if(!current()||working)return;
+ const p=fields();
+ if(!p.title||(!p.body&&!local.video&&!local.photo)){message('請填寫標題，另選照片、影片或填寫文章。');return}
+ busy(true);
+ try{
+  if(local.video&&!local.photo){
+   if(local.video==='keep')resetMedia('photo','keep');
+   else{resetMedia('photo',await cover(local.video));autoCover=true}
+  }
+  draw($('sample'),p,true);$('send').hidden=false;message('請核對預覽，再按「確認發布」。');
+ }catch(e){message(e.message)}finally{busy(false)}
+};
+function encode(v){
+ if(!v||v==='keep')return v;
+ return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=()=>reject(Error('讀取檔案失敗。'));r.readAsDataURL(v)});
+}
+async function publish(remove){
+ if(!ready||working||!current()||!projectSession)return;
+ if(remove?!confirm('要下架目前內容並從雲端移除展示檔案嗎？'):$('send').hidden)return;
+ serial++;busy(true);message(remove?'正在下架…':'正在準備上傳，請勿關閉網頁。');
+ try{
+  const body={remove,previous:last?.rev||'',device_key:deviceParam,...projectFields()};
+  if(!remove)Object.assign(body,fields(),{photo:await encode(local.photo),video:await encode(local.video)});
+  const token=await auth.currentUser.getIdToken();
+  const data=await new Promise((resolve,reject)=>{
+   const x=new XMLHttpRequest();x.open('POST',base+'/save');x.timeout=180000;
+   x.setRequestHeader('Content-Type','application/json');x.setRequestHeader('Authorization','Bearer '+token);
+   x.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.floor(100*e.loaded/e.total);$('progress').hidden=false;$('progress').value=pct;message(pct===100?'雲端正在檢查檔案…':'上傳中 '+pct+'%')}};
+   x.ontimeout=x.onerror=()=>reject(Error('沒有收到雲端確認，請重新讀取後再決定是否重試。'));
+   x.onload=()=>{
+    let r;try{r=JSON.parse(x.responseText)}catch{}
+    if(x.status===200&&r?.ok)return resolve(r);
+    const errors={VIDEO_FORMAT:'請改用 60 秒內的 H.264 MP4 影片，音訊請用 AAC。',LOCKED:'授權已失效，請重新整理後輸入密碼。',CONFLICT:'其他頁面已更新展示內容，請重新讀取。',PHOTO_FORMAT:'照片格式錯誤。',SIZE_OR_FORMAT:'檔案太大或格式不符。'};
+    reject(Error(errors[r?.error]||'未能確認發布，請重新讀取。HTTP '+x.status));
+   };
+   x.send(JSON.stringify(body));
+  });
+  accepted(data.post);autoCover=false;refresh=0;message(remove?'已下架。':'發布成功，請點「監控」查看。');
+ }catch(e){message(e.message)}finally{busy(false)}
+}
+$('send').onclick=()=>publish(false);$('delete').onclick=()=>publish(true);
+document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>document.querySelectorAll('.pro-story video').forEach(v=>v.pause())));
+}
+
 function projectFields(){return projectSession&&projectOpen()?{project_ticket:projectSession.ticket}:{}}
 async function anonymousRequest(user,action,body={}){
   const advanced=!['unlock','resume','relock','contact-read'].includes(action)&&action!=='latest'&&action!=='latest?climate_day='+dayKey(new Date());
@@ -1339,6 +1542,7 @@ onAuthStateChanged(auth, async user => {
           document.querySelector('#control iframe')?.contentWindow?.postMessage({type:'plant03-control-refresh'},location.origin);
           if(document.querySelector('#history.active'))loadHistory(dateInput.value);
         }
+        window.dispatchEvent(new Event('pro-poll'));
         if(contact_v1===true)window.dispatchEvent(new Event('plant-card-ready'));
         if(project_gate===true&&projectMode==='regular')location.reload();
         const displayName = typeof deviceName === 'string' ? deviceName.trim() : '';
